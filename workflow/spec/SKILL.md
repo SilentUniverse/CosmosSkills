@@ -64,6 +64,8 @@ Never fill a slot for its own sake; a short, accurate restatement is the target.
 
 Stop and wait for confirmation or correction. Corrections prune only affected items; re-confirm
 briefly only when the goal or boundary shifted materially.
+A user's reply confirms only what it directly addresses.
+When the user explicitly narrows the scope, keep subsequent plans and revisions within that scope until the user explicitly changes it.
 
 ## 2. Deep evidence and decision alignment
 
