@@ -65,7 +65,7 @@ verify-artifacts.py 自证；接口行（四件套、一屏报告、双语提交
 | §2·查证 | 可查事实与 ≤30s 只读探针先自行验证，不抛给用户做选择题 | 过程 | 自审 | 经验性技术分叉推给用户增加对话轮数（2026-11-26 更新）；未溯源 |
 | §2·摄入 | 结果与约束已定即可推进；实现和验证细节由 agent 补足；文件数不触发规划 | 过程·经济 | 流程 | 仪式性确认税；7be5338 压缩摄入、51a7d4a fast path / spec-alignment-before-write |
 | §2·授权 | 既有授权在接受范围内继承；保留用户明确要求的 review | 权威 | 流程 | 结果分叉未问人；ALIGNMENT-LOOP 回执 / spec-holds-alignment-under-pressure |
-| §2·开工 | /spec 或计划请求止于计划；确认意图只解锁规划；「好」「可以」只修订或确认计划；明确开工语（开始实现、按计划做）或 /tdd 才实施（FEATURE.md 队列两者共用 workflow-state.py 准入与关闭）；规划期不写产品代码、测试、仓库工具、ADR 或 CONTEXT.md（含 `/grill` 规划期调用；仅允许内联计划、FEATURE.md 或仓外 scratch statechart） | 权威 | 流程 | 含糊同意被当开工、确认意图串台到开工，或规划期（含 grill）越权写代码/工具/ADR；用户决定（2026-11-15 / 2026-11-23 / 2026-11-26）；TaskFlow.tla NoPlanBeforeIntentConfirmed / NoCodeDuringPlan / NoCodeBeforeStart |
+| §2·开工 | /spec 或计划请求止于计划；确认意图只解锁规划；「好」「可以」只修订或确认计划；明确开工语（开始实现、按计划做）或 /tdd 才实施（`FEATURE.md` 队列直接读就绪单元、跑真实测试、就地更新状态并每单元本地提交）；规划期不写产品代码、测试、仓库工具、ADR 或 CONTEXT.md（含 `/grill` 规划期调用；仅允许内联计划、FEATURE.md 或仓外 scratch statechart） | 权威 | 流程 | 含糊同意被当开工、确认意图串台到开工，或规划期（含 grill）越权写代码/工具/ADR；用户决定（2026-11-15 / 2026-11-23 / 2026-11-26）；TaskFlow.tla NoPlanBeforeIntentConfirmed / NoCodeDuringPlan / NoCodeBeforeStart |
 | §2·修 bug 回归测试 / diagnose / TEST-POLICY | TDD 仍只由 /tdd 触发；修 bug 有便宜本地测试路径（已有框架、无需新工具或外部服务）时补改前失败、改后通过的回归测试，不建单元、不写运行日志、不改 FEATURE.md；否则跑一次相关检查并写明原因；规划不写测试、计划门不变 | 过程 | 流程 | 修 bug 只跑一次检查、同类缺陷复发无测试兜底；借鉴 pstack [tdd](https://github.com/cursor/plugins/blob/236e5481d05cbadc315b374a5de54971858c27bb/pstack/skills/tdd/SKILL.md)；用户要求（2026-11-15）；无验收记录数据；降级条件：验收记录中修 bug 返工不再出现 |
 | §4·a | 扩展列表/表格/固定格式前先查 2–3 个同类条目并对齐结构 | 过程 | 自审 | 条目格式漂移；agent-skills AGENTS.md 对标借入；未溯源 |
 | §4·b | 回答插问后继续；纠正与行动请求更新当前目标 | 过程 | 流程 | 顺手扩权修改；dev-skills 对标借入（just-ask）；未溯源 |
@@ -97,13 +97,13 @@ verify-artifacts.py 自证；接口行（四件套、一屏报告、双语提交
 | 头部 / Verify | 规划不实现产品、测试、仓库跟踪验证工具或未授权原型，不提前改环境 prepare/预检（先定合同后动环境）；允许仓外 scratch statechart 出图辅助判断；缺能力与不变量晋升列为执行前置/候选，授权执行后落地；必要人审后按既有授权继续 | 权威 | 流程 | Spec/Verify/impact-detection/prototype 规划期写入边界冲突；用户审查修复（2026-11-23）；spec-plans-without-product-writes；行为收益未实测 |
 | 头部 | 决策摄入（Stage 2）在意图确认后推导并自攻一次；可审阅不等于已接受，剩余人类决定与阻塞证据显式保留 | 过程·经济 | 流程 | 逐节点问答与额外自攻税；ALIGNMENT-LOOP.md；行为收益未实测 |
 | 头部 / ALIGNMENT-LOOP | 访谈按已满足前提的关键选择小批推进，目标一至两轮；不重问已确认意图；每问给选项、建议与取舍；追加轮需实质依赖或新证据；人审 Full/Delta 页预算单独适用 | 过程·经济 | 流程 | 一次问完旧判据阻断依赖式访谈；spec-afk-grill-compresses-human-decisions；重复问题与可查细节不得增加轮数 |
-| §3 / REVIEW | 普通计划按明确要求在原生会话审阅；巨型持久队列需正式 review 时先审 FEATURE.md 合同再动环境 `prepare`/预检，接受后单元才启动；无新实质决定不二审 | 过程·经济 | 流程 | 内联输出路由；合同未定先改环境与预检返工；AFK grill 方案 §15–16；2026-11-23 优化 |
-| §3 / REVIEW / feature_doc | 阅读、反馈与接受规则由 REVIEW 定义；Delta 对照最新接受记录并覆盖全局约束、Before、测试观察与传递依赖；准入以 covers 锚点限定未受影响的单元；`Q#` 尚未明确不归入全局连坐集合，但 `[blocking]` 阻断项未清除前服务端拒绝 `全部确定`；已在对话确认的 `Review: human`（`Confirmed: YYYY-MM-DD`）只读核对不重复拍板，变更时 Delta 仍恢复反馈框 | 权威+产物 | 机器+流程 | test_spec_review、test_workflow_state：删改 Q# 拖垮无关单元、带阻断问题被「全部确定」放行、对话已确认的 Review: human 重复拍板 |
+| §3 / REVIEW | 普通计划在原生会话审阅；巨型持久队列先定 `FEATURE.md` 合同再动环境 `prepare`/预检；大型或高风险合同可选用 `spec-review.py` 浏览器页阅读/Delta 对比（非执行硬锁），无新实质决定不二审 | 过程·经济 | 流程 | 内联输出路由；合同未定先改环境与预检返工；AFK grill 方案 §15–16；2026-12-05 去掉强制回执硬锁 |
+| §3 / REVIEW / feature_doc | 阅读、反馈与 Delta 展示由 REVIEW 与 `spec-review.py` 定义；Delta 对照最近一次提交的接受记录并覆盖全局约束、Before、测试观察与传递依赖；`[blocking]` 阻断项未清除前服务端拒绝 `全部确定`；已在对话确认的 `Review: human`（`Confirmed: YYYY-MM-DD`）只读核对不重复拍板，变更时 Delta 仍恢复反馈框 | 权威+产物 | 机器+流程 | `test_spec_review`、`test_spec_review_encoding`：带阻断问题被「全部确定」放行、对话已确认的 `Review: human` 重复拍板 |
 | REVIEW / ALIGNMENT-LOOP | 纯文字反馈只做必要结构与展示更新；改变关键决策、契约、依赖、证明或出现具体风险才定向攻击；固定接受身份保留 | 过程·经济 | 流程 | 无条件反馈 ATK 与未变决策复用冲突；不以标题或错字修改触发重审 |
 | REVIEW / 人审投影 | 人审聚焦目标、行为、边界、取舍和验收结果；共享验证、任务与变更记录留在 FEATURE.md；保留所有反馈框，不折叠 | 过程·经济 | 机器+流程 | 完整规划文档直接展示造成原文排版问题；与切片/证明表及 Delta 原文重复，增加人审噪声。RenderDeltaTests 保证人审约束、补充正文与反馈保留，内部接缝/普通工程决策不进入正文 |
 | §4 | 规划期只列出知识晋升候选（ADR / CONTEXT / /correct 阶梯），接受后或执行期再按 task/feature/area 作用域落地；两轴法 + scope/source/reason；引用漂移即复验 | 过程·经济 | 流程 | 规划未接受先写 ADR/规则的越权冲突；AFK grill 方案 §11–14；2026-11-23 修正 |
-| 输出路由 / Write the feature document | 普通任务内联，不生成 .scratch 规划文件，不跑工件门；只有巨型任务需要持久跨阶段队列才写唯一 FEATURE.md | 过程·经济 | 流程 | 内联无 .scratch 时 feature gate 报不存在；文件数与临时委派不触发持久队列 |
-| FEATURE-TEMPLATE / 工件门 / admission | 每条 AC 恰有一个反引号命令映射；校验与执行共用命令解析 | 产物 | 机器 | v2 模板缺反引号时工件门通过而 start 拒绝；test_verify_artifacts 跨入口回归 |
+| 输出路由 / Write the feature document | 普通任务内联，不生成 .scratch 规划文件；只有巨型任务需要持久跨阶段队列才写唯一轻量 Markdown `FEATURE.md` | 过程·经济 | 流程 | 内联任务误建 `.scratch`；文件数与临时委派不触发持久队列 |
+| FEATURE-TEMPLATE / 轻量格式 | `FEATURE.md` 为纯 Markdown 队列；单元直接记录可观察 AC、验证命令、实际结果与本地 commit，无刚性 JSON 校验门 | 产物 | 流程 | 2026-12-05 退役 `verify-artifacts.py` 与 `workflow-state.py`，消除共享验证演化锁死已完成单元的耦合 |
 | VERIFICATION-DESIGN / FEATURE-TEMPLATE / schema | 预检 要求真实且匹配的代表动作证据；允许复用执行阶段返回的观测，不以阶段名称要求重复运行 | 过程·经济 | 流程 | SPEC 执行者限定与 TDD/Verify 回填就绪证据冲突；TEST-POLICY 以输入、动作、环境判断复用 |
 | 头部 | 仅未解决的实质选择用回执，独立只读准备继续 | 权威 | 流程 | 7be5338（compressed intake）/ spec-holds-alignment-under-pressure |
 | 回执·决策点 | 问实际决定并给建议；回答即对齐，不追问口令 | 权威 | 流程 | 应答成本税与越权代答；dev-skills 对标借入（lowband）；未溯源 |
@@ -128,7 +128,7 @@ verify-artifacts.py 自证；接口行（四件套、一屏报告、双语提交
 | Comment deletion test | Replace | 全链路统一为四类存活白名单（`CLAUDE.md` §5、`code-comments.md`、`tdd`、`code-review` Standards）：仅留许可证/生成标记、类型与命名无法恢复的公共 API 契约、外部强加行为、误报/纯样式抑制（≤3 行/240 字）；自家怪异代码与安全抑制转根因重构，约束注释上移类型/检查/测试 |
 | P# replay on every execution | Narrow | Reuse matching evidence; replay only invalidated relevant inputs/environment |
 | Module suites at every unit completion | Narrow | Changed behavior cases first; wider checks only for changed shared contracts or uncovered integration risk |
-| CI path selection | Keep | Producer/consumer mappings retain gate/start contracts and the verify-artifacts native harness; test fixture consumers follow actual imports |
+| CI path selection | Keep | Producer/consumer mappings follow actual imports and declared CI policies |
 | Environment restoration outside behavior wave | Replace | Pause only dependent work; native execution has no Cosmos wave |
 | New-test value judgment | Clarify | tdd/tests.md：先确定可观察合同、可信回归和已有覆盖缺口；同一行为的不同真实边界可各自保留检测；[OpenCode Tests](https://github.com/anomalyco/opencode/blob/7405f93721d1929d9716f91a17c277a022b690e5/packages/app/AGENTS.md#L100)；未实测行为收益 |
 | Refactor only while green | Keep | TDD/refactoring; recheck affected behavior |
@@ -139,8 +139,8 @@ verify-artifacts.py 自证；接口行（四件套、一屏报告、双语提交
 | Concrete blocked reason, independent work continues | Keep | tdd/SKILL Feature units：`survey` 原因 + `park --reason` |
 | Baseline attribution and scoped revert | Keep | FEATURE-TEMPLATE `refines:` 单元；preserve other writers and unknown ownership |
 | Self-contained worker brief | Keep | tdd/SKILL Feature units：start 输入包直供 worker，不二次转写；no full Spec duplication |
-| Start packet as worker input | Add | tdd/SKILL：`workflow-state.py start` 输入包+关键短约束直供 worker；仅歧义、新依赖或合同变化才重读 FEATURE.md |
-| Completion record written by close | Add | workflow-state `close --evidence/--candidate`：工具校验后生成标准完成段并同锁改状态；失败不落半成品记录；`done` 只由 close 写入 |
+| Start packet as worker input | Replace | tdd/SKILL：只给并行 worker 传递对应单元合同、covers 锚点、不变量与验证命令，不全文转写 FEATURE.md |
+| Completion record | Replace | tdd/SKILL：真实 AC 检查通过后，由集成会话在 FEATURE.md 勾选 AC、记下实际命令/结果/commit SHA、翻 `status: done` 并本地提交 |
 | Shared verifier environment | Keep | ARTIFACT-FORMAT 共享验证; per-unit AC mappings remain local |
 | blocked_by as dependency source | Keep | ARTIFACT-FORMAT; no duplicate body dependency list |
 | Four outcomes, wave collection and global barrier | Delete | Native runtime state; completion derives from immutable proof |
@@ -149,10 +149,10 @@ verify-artifacts.py 自证；接口行（四件套、一屏报告、双语提交
 | Handoff/resume user capabilities | Keep | Native history first; necessary engineering note and explicit-source continuation; no recovery ledger |
 | Separate preflight cache/writer | Delete | 预检 observed evidence or unified check receipts; no second identity/reuse mechanism |
 | Managed diagnostic/repair queue | Delete | TEST-POLICY failure classification; independent lasting gaps only |
-| Fixed candidate | Keep | Git/project fixed source; explicit external inputs; before/after integrity |
+| Fixed candidate | Narrow | FULL-SUITE：全量/交付门针对固定 Git 提交或工作树跑真实检查，保留命令、退出码与日志 |
 | Formal evidence and drift | Add | spec/VERIFICATION-DESIGN selects costly properties with test gaps; verify/FORMAL owns source mapping, bounds, negative controls and maintenance; tdd and diagnose consume affected checks and real-code replay, never equate model green with implementation correctness |
 | Performance attribution | Clarify | TEST-POLICY Measure checks work/output, comparable runs, observed limiter and end-to-end relevance; inspired by [pstack Explain the Number](https://github.com/cursor/plugins/blob/236e5481d05cbadc315b374a5de54971858c27bb/pstack/skills/principle-explain-the-number/SKILL.md); no unsolicited benchmark or model trial |
-| Human approval | Keep | Spec/candidate/review digest and raw event; no workspace-following approval |
+| Human approval | Narrow | 对话确认或可选 `spec-review.py` 合同阅读；移除 `evidence.py` 与 `review-candidate` 硬锁 |
 | Tidy registry and recovery journal | Split | Retention policy stays; storage owner guarantees atomic safe deletion |
 | Show -why rationale | Add | show/SKILL `-why`：按 ADR → PR 正文与讨论 → 提交消息 → git blame 找设计依据，每条结论标出处，找不到写「无记录」，推断单独标注，不落文件；借鉴 [pstack why](https://github.com/cursor/plugins/blob/236e5481d05cbadc315b374a5de54971858c27bb/pstack/skills/why/SKILL.md)；无验收记录数据 |
 | Tidy since catch-up | Add | tidy/SKILL Since：只读汇总某提交或日期以来的 Git 记录、未更正的「待确认」与未决人审，输出改了什么 / 等我决定的 / 风险与缺口，不建文件或状态；借鉴 [pstack ketchup](https://github.com/cursor/plugins/blob/236e5481d05cbadc315b374a5de54971858c27bb/pstack/skills/ketchup/SKILL.md)；无验收记录数据 |
@@ -221,3 +221,11 @@ audit documents retain their dated baseline and are not current execution instru
 无原生入口的能力由 /verify 建最小入口。`verify-artifacts.py` 不再检查 `CODEBASE.md`，
 对遗留文件与嵌套生成块只输出一条迁移提示（退出 0）。安装器照常清理指向本仓的孤儿技能链接。
 依据：无验收记录数据。
+
+## Retirement record: 2026-12-05
+
+退役 `evidence.py`、`workflow-state.py`、`verify-artifacts.py`、`test-verify-artifacts.ps1` 与 `feature_doc.py` 中的单元证明链/共享验证校验引擎，并移除 `spec-review.py review-candidate`：
+
+- 原因：本地工作区中 agent 对源码与 `.scratch/` 均有写权限，自哈希回执、`unit.digest()` 锁与反引号命令映射防不住作弊，却因全局 `共享验证` 演进、勾选 AC、未跟踪文件与非阻断改动反复把历史 `done` 单元锁成 `invalid`，形成死循环。
+- 保留：对话意图与计划门、轻量纯 Markdown `FEATURE.md`（仅跨会话巨型任务）、可选 `spec-review.py` HTML Full/Delta 阅读与反馈页、`test-governance.py` CI 选测、真实测试执行、`/verify` 状态图 TLC 检查、`/code-review`、`/atk -exec` 与无人值守 diff/transcript 真实性审计。
+- 安装器（`install.sh` / `install.ps1`）将这些旧脚本移入 `RETIRED_HELPERS` / `$retiredHelpers`。依据：用户实际使用陷入形式化验证死循环并拍板方案 1。

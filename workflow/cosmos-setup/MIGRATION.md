@@ -34,8 +34,7 @@ plan.
 4. **Delete** the legacy files once the fold is written. Preserve unique user content and untracked
    files unless their removal is explicitly authorized.
 
-Run `../verify-artifacts.py <repo-root>` and report changes plus unresolved gaps. A feature needing
-human acceptance is re-reviewed through `/spec`; old acceptance files do not carry over.
+Check the folded `FEATURE.md` structure (and optionally `spec/scripts/spec-review.py validate <repo-root> <feat>`) and report changes plus unresolved gaps. A feature needing human acceptance is confirmed with the user; old acceptance files do not carry over.
 
 ## Case 2 — Legacy `docs/agents/domain.md` fold
 

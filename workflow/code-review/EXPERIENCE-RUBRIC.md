@@ -77,8 +77,7 @@ failures. The unit's `evidence=` path is repo-relative and must remain under `.s
 ```
 
 Every unit-declared state appears once and retains at least one real PNG/JPEG/WebP/GIF
-screenshot; `verify-artifacts.py` checks file signatures and non-zero dimensions where the format
-exposes them cheaply. `graded` evidence additionally carries
+screenshot. `graded` evidence additionally carries
 `judge: {"rubric_id":"experience-v1","total":17,"dimensions":{"information_hierarchy":3,
-"consistency":3,"readability":4,"state_clarity":3,"affordance":4}}`; the gate checks the
-contract's floors, and a threshold no run can ever reach is rejected at contract time.
+"consistency":3,"readability":4,"state_clarity":3,"affordance":4}}` checked against the contract's
+floors; a threshold no run can ever reach is invalid.

@@ -51,13 +51,12 @@ measuring a performance baseline.
    delegation rule (`CLAUDE.md` §8); a background run uses a commit of the tests while
    implementation starts.
 3. **Implement** to completion. Do not run tests between edits unless diagnosing a specific failure.
-4. **GREEN, once.** Run the AC command once (where it runs: `CLAUDE.md` §8); that run is the
-   completion evidence (feature units:
-   `workflow-state.py run`, or for a gated feature the `evidence.py` prepare → host run → seal
-   sequence in [FULL-SUITE.md](FULL-SUITE.md) instead). Add checks only for a changed shared seam,
-   fixture or concrete integration risk; reuse passing results whose inputs and environment match.
-   After a GREEN failure, fix it and rerun only the failing cases; a feature unit then runs its AC
-   command once to produce the closing log. Refactor while green and rerun only what it touched.
+4. **GREEN, once.** Run the AC command once (where it runs: `CLAUDE.md` §8); keep its exact command,
+   exit code, and decisive log/output for the change summary (for a feature unit, record them in
+   `FEATURE.md`). Add checks only for a changed shared seam, fixture or concrete integration risk;
+   reuse passing results whose inputs and environment match. After a GREEN failure, fix it and rerun
+   only the failing cases; a feature unit then runs its AC command once to verify the whole unit.
+   Refactor while green and rerun only what it touched.
 
 Pure prose gets only structure/link checks. Skip RED and run one GREEN for configuration,
 behavior-preserving refactors already pinned by existing tests, prototypes, and exploratory UI layout. Machine-consumed
@@ -75,50 +74,39 @@ repeated patches on one seam mean re-deriving its design.
 
 ## Feature units
 
-The `workflow-state.py` admission and closing contract is shared with direct `FEATURE.md` execution
-(see [ARTIFACT-FORMAT.md](../ARTIFACT-FORMAT.md)); `/tdd` adds the test-first loop above.
-`python ../workflow-state.py survey <root> --feature <feat>` lists units as ready, blocked, pending,
-done or invalid with reasons; `start <root> <feat> T<n>` is a read-only admission returning the
-worker packet (unit contract, covered anchors, invariants, resolved commands).
+For `.scratch/<feat>/FEATURE.md` ([ARTIFACT-FORMAT.md](../ARTIFACT-FORMAT.md)), read ready units
+directly in `blocked_by` order (skipping `pending` units and units blocked by unfinished
+dependencies or unconfirmed anchor changes).
 
 - **You decide the parallelism.** Default to working ready units one at a time inline. Use native
   parallel tasks only when units are independent, their `touches`/`test_paths` and `resources` do
-  not overlap, and each is large enough to repay the coordination; give each worker its packet,
-  never a re-transcription of the document.
-- **Workers never write FEATURE.md.** They return commands run, log or receipt paths, changed paths
-  and remaining gaps. The integrating session resolves shared-file conflicts and closes units one at
-  a time.
-- **Checkpoint per unit.** After `close`, make one local commit of that unit's changes, the updated
-  FEATURE.md and the `runs/` log or receipts it references (no push unless requested); `.scratch/<feat>/`
-  must be tracked, not ignored, or a fresh checkout sees the unit as invalid. The commit and FEATURE.md are the progress record a
-  fresh session resumes from; see [handoff](../handoff/SKILL.md).
-- **Readiness drift.** Replay a 预检 only when no valid matching observation exists; a failure
-  pauses dependent work while setup is repaired, never substituting weaker proof.
+  not overlap, and each is large enough to repay the coordination; give each worker its unit
+  contract, covered anchors, invariants and verification commands, never a full re-transcription of
+  the document.
+- **Workers never write FEATURE.md.** They return commands run, log paths, changed paths and
+  remaining gaps. The integrating session resolves shared-file conflicts and updates `FEATURE.md`
+  one unit at a time.
+- **Checkpoint per unit.** Once a unit's AC checks pass, check off its ACs, append a concise
+  `#### 完成 — YYYY-MM-DD` note (command, result/log path, local commit SHA), flip `status: done`,
+  and make one local commit of that unit's changes and the updated `FEATURE.md` (no push unless
+  requested); `.scratch/<feat>/` stays tracked so a fresh session resumes cleanly; see
+  [handoff](../handoff/SKILL.md).
+- **Readiness drift.** Replay a preflight only when relevant inputs or environment changed; a
+  failure pauses dependent work while setup is repaired, never substituting weaker proof.
 
 ## Evidence and completion
 
 Apply [TEST-POLICY.md](../TEST-POLICY.md): one valid check may prove several units; native task
 completion proves no AC; keep failed attempts visible.
 
-Before closing, trace owned diffs to AC, record actual `test_paths`, review changed tests with
-[tests.md](tests.md), apply the [comment deletion test](../lint/references/code-comments.md) to
-changed comment blocks, and challenge the most plausible failure against the evidence. Then:
+Before marking a unit `done`, trace owned diffs to AC, record actual `test_paths`, review changed
+tests with [tests.md](tests.md), apply the [comment deletion test](../lint/references/code-comments.md)
+to changed comment blocks, and challenge the most plausible failure against the observed command
+output. If you retain a run log under `.scratch/<feat>/runs/`, link it in `FEATURE.md` and keep
+unsolved failures visible.
 
-    python ../workflow-state.py run <root> <feat> T<n> <command>
-    python ../workflow-state.py close <root> <feat> T<n> --evidence "<log>; AC 1,2"
-
-`run` executes the named command from 共享验证 `cwd` and keeps `.scratch/<feat>/runs/<unit>-<command>-<id>.log`
-(command header, working tree before the run, full output, `exit=` trailer). `run` exits non-zero when
-the working files changed while the command ran. `close` never runs tests: it pins the log's SHA-256,
-checks the command, `exit=0`, the current tree and that no failed log of the same command shares that
-tree, appends the `完成` record with the unit's contract digest, and flips
-`status: done` in one locked write. A failure writes nothing. A feature with a recorded review gate
-(`Door: one-way` or `review: required`) instead needs fixed receipts from `evidence.py` bound to the
-accepted contract ([FULL-SUITE.md](FULL-SUITE.md)); pass them as `--evidence "<receipt>.json; AC 1"`.
-
-A chronically failing unit with a concrete gap is parked:
-`workflow-state.py park <root> <feat> T<n> --reason TEXT`. Changed behavior after `done` is a new
-unit with `refines:`; the gate rejects edits to a done unit's contract or its pinned log.
+A chronically failing unit with a concrete gap is set to `status: pending` with `- reason: <gap>`.
+Changed behavior after `done` adds a new unit with `refines: T<n>`.
 
 Move hard-to-recover invariants that pass the two-axis test up the `/correct` ladder. Use `/tidy`
 for obligations and cleanup; `/pr` only when requested.

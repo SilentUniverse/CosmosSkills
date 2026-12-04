@@ -19,7 +19,8 @@ class InstallerTests(unittest.TestCase):
             probe = Path(directory).resolve()
             target = probe / "skills"
             target.mkdir()
-            retired = ("workflow_contract.py", "historical_proof.py", "workflow_runtime.py", "workflow_batch.py", "checkpoint_store.py", "workflow_managed.py",
+            retired = ("verify-artifacts.py", "workflow-state.py", "evidence.py",
+                       "workflow_contract.py", "historical_proof.py", "workflow_runtime.py", "workflow_batch.py", "checkpoint_store.py", "workflow_managed.py",
                        "workflow_incremental.py", "workflow_jobs.py", "workflow_resources.py", "workflow_members.py", "process_tree.py")
             foreign_content = b"# User-maintained file; filename does not establish ownership.\n"
             for name in retired:
@@ -37,7 +38,7 @@ class InstallerTests(unittest.TestCase):
             for relative in (
                 "verify/SKILL.md", "verify/BUILD.md", "verify/MAINTAIN.md",
                 "verify/ADAPTER.md", "verify/DRIVERS.md",
-                "ARTIFACT-FORMAT.md", "evidence.py", "feature_doc.py",
+                "ARTIFACT-FORMAT.md", "feature_doc.py",
                 "tdd/UI-TESTING.md", "TEST-POLICY.md",
             ):
                 with self.subTest(installed_reference=relative):
@@ -53,22 +54,22 @@ class InstallerTests(unittest.TestCase):
             issue.write_text(NON_UI_FEATURE, encoding="utf-8")
             original = issue.read_bytes()
             env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
-            admitted = subprocess.run([sys.executable, "-I", "-B", str(target / "workflow-state.py"),
-                                       "start", str(project), "demo", "T1"],
-                                      cwd=probe, env=env, capture_output=True, text=True, encoding="utf-8", timeout=15)
-            self.assertEqual(0, admitted.returncode, admitted.stdout + admitted.stderr)
-            self.assertEqual("T1", json.loads(admitted.stdout)["unit"])
+            validated = subprocess.run([sys.executable, "-I", "-B", str(target / "spec/scripts/spec-review.py"),
+                                        "validate", str(project), "demo"],
+                                       cwd=probe, env=env, capture_output=True, text=True, encoding="utf-8", timeout=15)
+            self.assertEqual(0, validated.returncode, validated.stdout + validated.stderr)
             self.assertEqual(original, issue.read_bytes())
-            closed = subprocess.run([sys.executable, "-I", "-B", str(target / "workflow-state.py"),
-                                     "close", str(project), "demo", "T1", "--evidence", "missing.json; AC 1"],
-                                    cwd=probe, env=env, capture_output=True, text=True, encoding="utf-8", timeout=15)
-            self.assertNotEqual(0, closed.returncode)
+            rendered = subprocess.run([sys.executable, "-I", "-B", str(target / "spec/scripts/spec-review.py"),
+                                       "render", str(project), "demo"],
+                                      cwd=probe, env=env, capture_output=True, text=True, encoding="utf-8", timeout=15)
+            self.assertEqual(0, rendered.returncode, rendered.stdout + rendered.stderr)
+            self.assertEqual("rendered", json.loads(rendered.stdout)["status"])
             self.assertEqual(original, issue.read_bytes())
             self.assertFalse((project / ".scratch/batches").exists())
             for name in retired:
                 self.assertEqual(foreign_content, (target / name).read_bytes(), name)
                 self.assertIn("Kept retired helper (ownership unproven): " + str(target / name), installed.stdout)
-            for script in ("evidence.py", "verify-artifacts.py"):
+            for script in ("spec/scripts/spec-review.py", "test-governance.py"):
                 help_result = subprocess.run([sys.executable, "-I", "-B", str(target / script), "--help"],
                                              cwd=probe, env=env, capture_output=True, text=True, timeout=15)
                 self.assertEqual(0, help_result.returncode, help_result.stdout + help_result.stderr)
@@ -166,13 +167,13 @@ class InstallerTests(unittest.TestCase):
             for retired in ("eval.py", "eval_metrics.py"):
                 self.assertFalse((target / retired).exists(), retired)
             imported = subprocess.run(
-                [sys.executable, "-B", "-c", "import evidence, feature_doc"],
+                [sys.executable, "-B", "-c", "import feature_doc"],
                 cwd=target,
                 env={key: value for key, value in os.environ.items() if key != "PYTHONPATH"},
                 text=True, capture_output=True, check=False,
             )
             self.assertEqual(0, imported.returncode, imported.stderr)
-            for script in ("workflow-state.py", "evidence.py"):
+            for script in ("spec/scripts/spec-review.py", "test-governance.py"):
                 with self.subTest(script=script):
                     command = subprocess.run(
                         [sys.executable, "-B", str(target / script), "--help"],

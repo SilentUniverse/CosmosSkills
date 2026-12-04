@@ -32,7 +32,7 @@ The essential difference from conventional standards (SOLID, Clean Code, Design 
 
 ### Five Pillars
 
-**A machine gate.** `verify-artifacts.py` intercepts dependency cycles, missing FEATURE.md anchors or unit fields, broken AC-to-command-to-preflight mappings, and leftover legacy planning files. Native tools or CI run checks; Cosmos imports raw results and validates fixed inputs, exit results and log identity. Prose cannot self-report success.
+**Evidence from real runs.** Skill and code checks run before delivery; native tools or CI execute tests and statechart checks on fixed Git commits/worktrees and retain raw commands, exit codes, and logs. Prose cannot self-report success. `FEATURE.md` serves as a lightweight plain-Markdown cross-session queue backed by real checks and local commits rather than self-hashed completion receipts.
 
 **Behavior judged from acceptance records.** No model-run comparison trials. When the user reviews a result, the record keeps accepted, reworked or reverted plus the mistake class; `/correct` moves repeated classes up into architecture, types or checks and proposes demoting rules whose class stopped recurring. Without acceptance-record data, the project makes no “faster” or “better” claim.
 
@@ -42,7 +42,7 @@ actually tested release while independent work continues. Feedback returns to it
 units; changed completed requirements create a new `refines:` unit. Tidy deletes released temporary
 files and retains tests, reusable experience, pending releases and portable completion evidence.
 Live source preview runs in the original repository while edits continue. The three entries hand off
-within one task. See the [collaboration design](incremental-collaboration-plan.zh.md).
+within one task. See [ARTIFACT-FORMAT.md](../workflow/ARTIFACT-FORMAT.md).
 
 **A resident constitution.** AGENTS.md routes Codex to the shared CLAUDE.md policy; resident rules stay small; detailed platform and workflow guidance is loaded through pointers. A settled request proceeds using repository evidence and reversible implementation defaults; prior authorization survives skill transitions. Explanatory inline comments are off by default; only code-inexpressible contracts, reasons, and external constraints remain.
 

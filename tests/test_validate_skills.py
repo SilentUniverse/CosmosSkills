@@ -461,6 +461,36 @@ class ValidateSkillsTests(unittest.TestCase):
             )
             self.assertEqual([], validate_skills.run(["lint-like"], root)[0])
 
+    def test_rejects_runtime_ledger_ref_orphan_claude_ref_and_long_agents_commands(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_skill(root / "workflow", "fixture-skill")
+            (root / "tooling").mkdir()
+            (root / "claude").mkdir()
+            (root / "claude" / "CLAUDE.md").write_text(
+                "# Policy\n\nLoad `~/.claude/references/missing.md`.\n",
+                encoding="utf-8",
+            )
+            (root / "claude" / "orphan.md").write_text("# Orphan\n", encoding="utf-8")
+            (root / "workflow" / "fixture-skill" / "reference.md").write_text(
+                "# Ref\n\nConsult RULE-LEDGER.md at runtime.\n",
+                encoding="utf-8",
+            )
+            (root / "workflow" / "helper.py").write_text(
+                'LEDGER = "RULE-LEDGER.md"\n',
+                encoding="utf-8",
+            )
+            (root / "AGENTS.md").write_text(
+                "# Repo\n\n## Commands\n" + "\n".join(f"- cmd{i}" for i in range(11)) + "\n",
+                encoding="utf-8",
+            )
+            errors, _, _ = validate_skills.run([], root)
+            self.assertTrue(any("RULE-LEDGER is forbidden" in e for e in errors), errors)
+            self.assertTrue(any("missing claude reference target 'missing.md'" in e for e in errors), errors)
+            self.assertTrue(any("orphan claude reference 'orphan.md'" in e for e in errors), errors)
+            self.assertTrue(any("## Commands has 11 non-empty lines" in e for e in errors), errors)
+            self.assertTrue(any("runtime script must not reference RULE-LEDGER" in e for e in errors), errors)
+
 
 if __name__ == "__main__":
     unittest.main()

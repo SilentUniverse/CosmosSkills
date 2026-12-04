@@ -18,14 +18,10 @@ status; the storage owner owns deletion. Tidy creates no summary state or task l
 - `/tidy since <commit|date>`: catch-up summary only; see Since.
 - No identifiable goal: survey only. Whole-repository cleanup needs that scope.
 
-Use `workflow-state.py survey ROOT [--feature FEATURE] --format human`.
-It covers unit readiness and validated completion; it does not enumerate all review
-or human obligations. Also read the scoped FEATURE.md 端到端验证 checks and referenced review objects,
-raw decisions and feedback. For a scope without an index, inspect only its candidate-review and
-human-decision JSON records, validate their references, and match decisions by review digest.
-Report readiness gaps, invalid/missing proof, pending fixed-object reviews, unresolved feedback
-and human-only checks separately. Query native task state for active use; do not copy it into units.
-Engineering `done` is not delivery acceptance.
+Read `.scratch/<feat>/FEATURE.md` (when present) and `git status` to inspect unit status,
+pending `端到端验证` checks, `DECISIONS.md` (`待确认` items), `ACCEPTANCE.md`, and any optional
+`.scratch/<feat>/reviews/` feedback. Query native task state for active use; do not copy it into
+units. Engineering `done` is not final delivery acceptance.
 
 ## Since
 
@@ -43,13 +39,12 @@ plus each `ACCEPTANCE.md` 需要你看的地方). It reports three blocks:
 
 ## Retain or delete
 
-Keep pending reviews, accepted snapshots, delivered versions, proof dependencies, referenced logs
-(every `runs/` log or receipt a done unit's 完成 record names), `.scratch/acceptance-log.md`, failed
-`runs/` logs and receipts while the feature has units not yet done (`close` rejects a pass that a
-known failed attempt contradicts), regression tests/fixtures and useful tools/experience. Other
-unreferenced `runs/` logs, `.scratch/tmp/` scratch previews/probes, legacy `.scratch/show-*.html`
-files, and `*.lock` files are disposable. If native storage lacks sufficient retention,
-export required bytes to project evidence and verify hash/reference closure; do not copy sessions.
+Keep pending reviews, accepted baselines, referenced logs/evidence (every `runs/` log or
+`evidence/` file referenced by `FEATURE.md` or `ACCEPTANCE.md`), `.scratch/acceptance-log.md`,
+unsolved failed logs while the feature still has incomplete units, regression tests/fixtures and
+useful tools. Other unreferenced `runs/` logs, `.scratch/tmp/` scratch previews/probes, legacy
+`.scratch/show-*.html` files, and `*.lock` files are disposable. If native storage lacks sufficient
+retention, export required bytes to project evidence and verify references; do not copy sessions.
 
 Delete only proven disposable output with no retention reference and no active user/producer. The
 storage owner must exclude new references/use between final check and deletion and recheck path/content

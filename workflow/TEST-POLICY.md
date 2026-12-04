@@ -26,12 +26,7 @@ selects groups without running them. Include fixtures/configuration and both sid
 influence mappings. Investigate unknown influence before expanding to the smallest defensible
 boundary; preserve the complete fallback when it cannot be bounded. Validate finer selection at
 declared complete CI/delivery gates, without duplicating those gates in each local edit loop.
-Small projects need no extra policy file. This repository's `scripts/ci-scope.py` compares committed
-base..HEAD paths, including cumulative PR changes; local checks use current edited inputs and
-project test selectors. Rules may declare `test_paths`; matching paths are unioned into one pytest
-selection. Candidates containing only ordinary Markdown paths select catalog; mapped templates/schema
-add contract tests. Source comments follow their source path's rule. Unmapped changes and explicit
-full verification retain the complete CI fallback. Local proof reuse does not supply a cross-run CI cache.
+Small projects need no extra policy file. Run `python ../test-governance.py select --policy FILE --paths-file PATHS.json` for deterministic selection (this repository maps CI groups in `tests/test-policy.json` via `scripts/ci-scope.py`); local edits select from changed inputs and project test selectors, retaining the complete fallback when influence is unbounded.
 
 ## Reuse
 

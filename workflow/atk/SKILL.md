@@ -111,7 +111,7 @@ Calibration — only the second entry is a finding; the first survives any outco
 
 Not a finding（"查了什么"凑数：无位置、无引用、无可证伪断言）:
 
-**1. workflow-state.py — 保留**
+**1. spec-review.py — 保留**
 
 原句：（无）
 
@@ -119,13 +119,13 @@ Not a finding（"查了什么"凑数：无位置、无引用、无可证伪断�
 
 A finding（定位到行、引用原句、断言可错）:
 
-**2. workflow-state.py:121 — 修复**
+**2. spec-review.py:121 — 修复**
 
 原句：os.path.join(root, *relative.split("/"))
 
 问题：../ 组件可逃逸仓库根。
 
-改法：路径锁在 .scratch/<feat>/receipts/ 下。
+改法：路径锁在 .scratch/<feat>/reviews/ 下。
 
 Under `-r`, a 修复 disposition
 proposes what to change but never performs the change.

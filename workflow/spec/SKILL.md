@@ -10,30 +10,12 @@ argument-hint: "The need — anything from one line to a full design"
 Owns intent alignment, requirements and execution readiness. Authorization follows the resident
 policy (`CLAUDE.md` §2); this skill enforces two hard gates and one planning write boundary.
 
-**Two hard gates — never jump ahead:**
+**Two hard gates (`CLAUDE.md` §2):**
 
-1. **Intent gate (Stage 1).** First capture the user's real intent from named inputs and minimal
-   read-only grounding, restate it falsifiably in Chinese, and **stop for user confirmation** before
-   deep analysis, alignment rounds, writing `FEATURE.md` or drafting the full plan. Skip this pause
-   only when the user explicitly waives it (e.g.「不用复述直接出方案」) or this turn continues an
-   intent already confirmed in the same session.
-2. **Start gate (Stage 4).** Stop at the plan. Confirming intent (`对`, `没错`) unlocks Stage 2
-   planning only; plan agreement (`好`, `可以`, `同意`) revises or confirms the plan. Spec never
-   loads `/tdd` or starts implementation itself. Only an explicit start instruction (`开始实现`,
-   `按计划做`) or the user's `/tdd` starts execution.
+1. **Intent gate (Stage 1).** Capture real intent from named inputs and minimal read-only grounding, restate it falsifiably in Chinese, and **stop for confirmation** (unless explicitly waived or already confirmed in this session).
+2. **Start gate (Stage 4).** Stop at the plan (`好`/`可以` confirms/revises the plan only; only `开始实现`/`按计划做` or `/tdd` starts execution). Never load `/tdd` or start implementation here.
 
-**Planning write boundary:**
-
-- *Allowed:* inline plan in conversation/native plan; `.scratch/<feat>/FEATURE.md` (only on the
-  giant-task route, after intent is confirmed) and its rendered `statechart.svg`; scratch-only
-  `statechart` models outside the repository to draw a state diagram for human judgment.
-- *Forbidden:* product code, tests, tracked verification tools/models, environment-mutating
-  `prepare` before contract confirmation, `/correct` edits, unapproved `/prototype` code writes,
-  and unaccepted `ADR`/`CONTEXT.md` writes. Record discovered invariants, missing verification
-  capabilities and knowledge-promotion candidates in the plan for authorized execution.
-
-A missing run, drive or observation capability becomes an execution prerequisite; authorized
-execution builds it through `/verify` before dependent behavior.
+**Planning write boundary:** allow only inline/native plans, `.scratch/<feat>/FEATURE.md` (giant-task route, post-intent confirmation) + `statechart.svg`, and external scratch `statechart` models; forbid product code, tests, tracked verification tools/models, pre-confirmation `prepare`, `/correct` edits, unapproved `/prototype` writes, and `ADR`/`CONTEXT.md` writes. Record missing verification capabilities as `/verify` execution prerequisites before dependent behavior.
 
 ## 1. Ground lightly, restate intent, and confirm
 
@@ -120,19 +102,17 @@ On the feature-document route, **settle the contract before mutating the environ
    `- reason: 待合同确认与预检` before readiness is prepared) and apply the deletion test to every
    unit, command and section: it must break a real delivery, authorization, verification, handoff
    or recovery scenario, not only this workflow's format check.
-2. Confirm unconfirmed `Review: human` decisions in conversation. For a feature with a recorded
-   gate (`Door: one-way` or `review: required`), present it through [REVIEW.md](REVIEW.md) before
-   mutating the environment or executing units. A new public seam, irreversible change, coupled
-   unit graph or uncertain proof calls `/atk` on the written contract (reusing the alignment attack
-   for unchanged decisions).
-3. After the contract is confirmed/accepted (or when explicitly authorized to prepare readiness):
-   run repository-declared durable `prepare`, run one cheap representative `预检` per command and
-   record it in 共享验证 (never run existing suites as a baseline; reuse an identical just-observed
-   action when cwd, prerequisites and environment are unchanged), flip ready units to `ready`
-   (leaving any unit missing capability `pending` with a concrete `reason`), and run
-   `python ../verify-artifacts.py <repo-root> --feature <feat>` (`python3` only when `python` is
-   missing; never as a retry). Re-run only after relevant fixes. Preparation surfacing no new
-   consequential decision needs no second review.
+2. Confirm unconfirmed `Review: human` decisions in conversation. For a large or high-risk
+   contract (`Door: one-way` or `review: required`) that benefits from browser reading or Delta
+   comparison, you may optionally open [REVIEW.md](REVIEW.md) (`spec-review.py`). A new public
+   seam, irreversible change, coupled unit graph or uncertain proof calls `/atk` on the written
+   contract (reusing the alignment attack for unchanged decisions).
+3. After the contract is confirmed (or when explicitly authorized to prepare readiness): run
+   repository-declared durable `prepare`, run one cheap representative preflight check per needed
+   command and record it in `共享验证` (never run existing suites as a baseline; reuse an identical
+   just-observed action when cwd, prerequisites and environment are unchanged), and flip ready units
+   to `ready` (leaving any unit missing capability `pending` with a concrete `reason`). Preparation
+   surfacing no new consequential decision needs no second review.
 
 ## 4. Hand off and stop
 
@@ -145,5 +125,6 @@ State the explicit start paths clearly, then stop:
 
 - **Inline plan:** say「开始实现」/「按计划做」to implement directly under the resident policy, or
   invoke `/tdd` for test-driven execution.
-- **Feature document:** say「开始实现」or invoke `/tdd <feat>` (both admit and close units via
-  `workflow-state.py`; gated features close via `evidence.py` receipts).
+- **Feature document:** say「开始实现」or invoke `/tdd <feat>` (both work `FEATURE.md` units in
+  dependency order, run real checks, update unit status in place, and commit each completed unit
+  locally).

@@ -77,15 +77,16 @@ unconfirmed draft or unaccepted gated contract. Keep unready units `pending` wit
 1. Prepare a durable project environment with repository-declared setup/bootstrap commands, never a
    temporary one that disappears before execution. Routine local setup implied by the confirmed
    contract needs no additional approval; ask only for a new consequential dependency, cost,
-   external mutation or authority. Record the executed setup and result in 共享验证 `prepare`.
-2. Record `cwd` and the result-affecting `environment` identities (runtime, tools, dependency lock,
-   relevant services; secret *names* and access state, never values). These are the identities a
-   completion receipt must match; they make drift visible, not impossible.
-3. Name each harness once in `commands` and actually run a cheap representative preflight through
-   it: collection, an existing smoke test, a browser launch, service health, a fixture round-trip or
-   a device/log probe — not the future RED test. Record the action, `passed`, evidence and date.
-4. A unit needing a command the shared block lacks adds one `命令` line and its own `预检`; it never
-   copies shared fields.
+   external mutation or authority. Record the executed setup and result in `共享验证`.
+2. Record `cwd` and the result-affecting environment notes (runtime, tools, dependency lock,
+   relevant services; secret *names* and access state, never values) so drift is visible across
+   sessions.
+3. List shared verification commands and actually run a cheap representative preflight per needed
+   command: collection, an existing smoke test, a browser launch, service health, a fixture
+   round-trip or a device/log probe — not the future RED test. Record the action, `passed`, and
+   date in `共享验证`.
+4. A unit needing a command the shared section lacks simply notes its command and preflight in its
+   own block.
 
 Before implementation, validate matching retained preflight evidence or replay it when the action,
 relevant inputs or environment changed. A cold executor with the same command, logical cwd, inputs,
@@ -126,8 +127,7 @@ defensible boundary, retaining complete checks when it cannot be bounded.
 
 ## AC-to-evidence rule
 
-Every AC names exactly one command whose 预检 proves the action can run, and states the
-observation that the command's evidence must show. Opted-in graphical UI also names, in the AC text,
-the defect that must make it fail; ordinary deterministic tests retain their actual RED result
-instead. Reuse one verifier across several ACs.
-A verifier that cannot go red on the missing behavior is not evidence.
+Every AC states the observable outcome and the verification command or evidence that proves it
+(reusing one verifier across ACs where appropriate). Opted-in graphical UI also names, in the AC
+text, the defect that must make it fail; ordinary deterministic tests retain their actual RED result
+instead. A verifier that cannot go red on the missing behavior is not evidence.
