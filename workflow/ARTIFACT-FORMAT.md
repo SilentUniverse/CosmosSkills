@@ -204,16 +204,4 @@ see [handoff](handoff/SKILL.md) and [resume](resume/SKILL.md). Note text is neve
 
 ## Machine gate
 
-`verify-artifacts.py` checks: UTF-8; FEATURE.md frontmatter, anchors and refs; 共享验证 schema;
-unit fields, statuses, AC→command→预检 mapping, dependency/refines resolution and cycles; review
-record integrity; every done unit's completion proof; legacy planning files (`PRD*.md`, `issues/`,
-`verifier.json`, `spec-review.json`, `spec-acceptances/`, `experience-contract*.json`,
-`SUMMARY.md`), which must be folded into FEATURE.md and deleted. Missing `.scratch/` passes clean.
-A retired `CODEBASE.md` or nested generated block prints one migration hint and never fails.
-
-    python verify-artifacts.py [<repo-root>] [--feature <feat>]
-    # if the `python` interpreter is missing: python3 verify-artifacts.py [<repo-root>]
-    # --feature checks one feature while it is being written; omit it for the whole-tree gate.
-    # Do not retry python3 after a non-zero gate exit (violations).
-
-Prompt-enforced remainder: AC quality, unit grain, and `touches` honesty.
+`verify-artifacts.py` (`python verify-artifacts.py [<repo-root>] [--feature <feat>]`, missing `.scratch/` passes clean; retired `CODEBASE.md` or nested generated blocks emit a migration hint) enforces the schemas, anchors, digests, proof closures, and legacy-file removal above (`feature_doc.py` / `workflow-state.py` / `evidence.py`). Prompt-enforced remainder: AC quality, unit grain, and `touches` honesty.

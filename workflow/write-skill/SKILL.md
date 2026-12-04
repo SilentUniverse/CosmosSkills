@@ -22,19 +22,11 @@ the same change.
 
 ## Frontmatter
 
-- `name` is 1–64 characters, uses lowercase ASCII letters, digits, and single hyphens, and exactly
-  matches the parent directory.
-- `description` is 1–1024 characters. Start with `Use when ...` to describe observable user intent,
-  then state the capability and boundary. Include concrete terms only when they improve routing.
-- Keep discovery text concise: it is paid on every turn where the catalog is visible.
-- Use `disable-model-invocation: true` only when the skill must be explicitly invoked or has material
-  side effects that should not be selected automatically.
-- Add Cursor `paths` only for real file-pattern scope; nested skill directories already scope by
-  location. Reserve `icon` and `color` for Custom Modes, and `metadata` for an actual consumer.
-- Add the host extension `argument-hint` only when an argument changes the workflow. Agent Skills
-  core validators may report host extensions even when the target host supports them.
-- Skill options use one leading hyphen, such as `-all`, `-log`, `-html`, or `-local`. Commands
-  invoked by a skill keep their own CLI syntax, including double-hyphen options.
+Structure, naming, `description` prefix/length, `disable-model-invocation`, single-hyphen skill flags, and link reachability are enforced by `scripts/validate-skills.py` (run it rather than checking manually). Judgment rules:
+
+- `description` (resident every turn): keep concise; describe observable user intent, capability, and boundary (`only when` when the false case must forbid auto-selection).
+- `disable-model-invocation: true`: use when the skill has material side effects or must be explicitly invoked.
+- Cursor `paths` / `argument-hint` / `icon` / `color` / `metadata`: add only when an actual host consumer uses them. Skill flags use one leading hyphen (`-local`); wrapped CLIs keep their own syntax.
 
 ## Progressive disclosure
 

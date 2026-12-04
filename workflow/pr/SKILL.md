@@ -62,31 +62,7 @@ valid topic upstream. Never use an unqualified `git push` in this workflow. Publ
 refspec `git push <remote> HEAD:refs/heads/<current>`; add `-u` only when creating that same-name
 upstream, or stop if the intended remote cannot be resolved without changing repository configuration.
 
-Landing mechanics run through `python <pr-skill-dir>/scripts/land.py <repo-root>` once the
-scoped commit exists on the topic branch. The script selects its engine: authenticated `gh` on a
-GitHub remote lands through a pull request (`--squash --match-head-commit <verified-head>`; a gh
-without that flag stops with exit 2 instead of merging an unpinned head), created with the body
-from `--pr-body-file` when provided;
-any other remote lands natively in an isolated clean worktree —
-`git merge --ff-only <branch>`, squash fallback with the same message — then publishes the
-default branch after an optional `--verify-command`. It pins the verified head on both engines
-(PR head/base identity; ancestry plus per-path content checks), verifies `state: MERGED` or the
-published result before reporting landed, is idempotent on a re-run after a mid-sequence
-failure, never stages or scopes (the validated commit is its only input), leaves the
-caller's checked-out branch untouched, and advances the local default branch to the published
-one by fast-forward only; `--mode/--remote/--base/--verify-command` override its
-resolutions. On the native engine, pass `--verify-command` only for a delivery gate the repository
-explicitly declares; otherwise omit it. The gh engine takes no verify command; before merging it
-waits (`--checks-timeout`, default 1800 s) for the PR head's required checks, or every reported
-check when the base requires none. A failed or cancelled check stops with exit 5, checks still
-pending at the deadline with exit 4, and `checks` in the report names the scope that passed
-(`none` when the head reported no checks). A verified head without CI configuration
-(`.github/workflows`, `.circleci`, `.buildkite`, `.travis.yml`, `azure-pipelines.yml`, `Jenkinsfile`)
-is not held for checks to register. CI is never a prerequisite: a repository without CI, without
-GitHub or without a remote lands (or commits locally) on the upstream local evidence the PR body
-cites; where CI exists it is an additional gate. CI after the merge is not awaited. The script's JSON
-report and exit code are authoritative; read them rather than deriving them from the repository's
-CI configuration.
+Landing mechanics run through `python <pr-skill-dir>/scripts/land.py <repo-root>` (`--help` lists `--mode`/`--remote`/`--base`/`--verify-command`/`--checks-timeout`/`--pr-body-file` and exit codes `0`–`6`). Once the scoped commit exists on the topic branch, the script selects `gh` PR (`--squash --match-head-commit`) on GitHub or an isolated clean worktree merge elsewhere, leaving the checked-out branch untouched and fast-forwarding the local default branch. Pass `--verify-command` on the native engine only for an explicit repo delivery gate; never pass it to `gh`. Where CI config exists, `gh` waits for head checks; without CI configuration (or on non-GitHub/no-remote), landing relies on the upstream local evidence cited in the PR body (exit `4` means checks are still pending, exit `5` failed/cancelled). Read the script's JSON report as authoritative.
 
 A moved head, a wrong PR target, pending required checks, an unavailable engine, or a failed
 verify command returns to this skill's recovery: resolve the target, or stop with the scoped

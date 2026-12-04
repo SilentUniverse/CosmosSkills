@@ -10,30 +10,12 @@ argument-hint: "The need — anything from one line to a full design"
 Owns intent alignment, requirements and execution readiness. Authorization follows the resident
 policy (`CLAUDE.md` §2); this skill enforces two hard gates and one planning write boundary.
 
-**Two hard gates — never jump ahead:**
+**Two hard gates (`CLAUDE.md` §2):**
 
-1. **Intent gate (Stage 1).** First capture the user's real intent from named inputs and minimal
-   read-only grounding, restate it falsifiably in Chinese, and **stop for user confirmation** before
-   deep analysis, alignment rounds, writing `FEATURE.md` or drafting the full plan. Skip this pause
-   only when the user explicitly waives it (e.g.「不用复述直接出方案」) or this turn continues an
-   intent already confirmed in the same session.
-2. **Start gate (Stage 4).** Stop at the plan. Confirming intent (`对`, `没错`) unlocks Stage 2
-   planning only; plan agreement (`好`, `可以`, `同意`) revises or confirms the plan. Spec never
-   loads `/tdd` or starts implementation itself. Only an explicit start instruction (`开始实现`,
-   `按计划做`) or the user's `/tdd` starts execution.
+1. **Intent gate (Stage 1).** Capture real intent from named inputs and minimal read-only grounding, restate it falsifiably in Chinese, and **stop for confirmation** (unless explicitly waived or already confirmed in this session).
+2. **Start gate (Stage 4).** Stop at the plan (`好`/`可以` confirms/revises the plan only; only `开始实现`/`按计划做` or `/tdd` starts execution). Never load `/tdd` or start implementation here.
 
-**Planning write boundary:**
-
-- *Allowed:* inline plan in conversation/native plan; `.scratch/<feat>/FEATURE.md` (only on the
-  giant-task route, after intent is confirmed) and its rendered `statechart.svg`; scratch-only
-  `statechart` models outside the repository to draw a state diagram for human judgment.
-- *Forbidden:* product code, tests, tracked verification tools/models, environment-mutating
-  `prepare` before contract confirmation, `/correct` edits, unapproved `/prototype` code writes,
-  and unaccepted `ADR`/`CONTEXT.md` writes. Record discovered invariants, missing verification
-  capabilities and knowledge-promotion candidates in the plan for authorized execution.
-
-A missing run, drive or observation capability becomes an execution prerequisite; authorized
-execution builds it through `/verify` before dependent behavior.
+**Planning write boundary:** allow only inline/native plans, `.scratch/<feat>/FEATURE.md` (giant-task route, post-intent confirmation) + `statechart.svg`, and external scratch `statechart` models; forbid product code, tests, tracked verification tools/models, pre-confirmation `prepare`, `/correct` edits, unapproved `/prototype` writes, and `ADR`/`CONTEXT.md` writes. Record missing verification capabilities as `/verify` execution prerequisites before dependent behavior.
 
 ## 1. Ground lightly, restate intent, and confirm
 

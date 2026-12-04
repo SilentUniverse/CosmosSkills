@@ -42,7 +42,7 @@ actually tested release while independent work continues. Feedback returns to it
 units; changed completed requirements create a new `refines:` unit. Tidy deletes released temporary
 files and retains tests, reusable experience, pending releases and portable completion evidence.
 Live source preview runs in the original repository while edits continue. The three entries hand off
-within one task. See the [collaboration design](incremental-collaboration-plan.zh.md).
+within one task. See [ARTIFACT-FORMAT.md](../workflow/ARTIFACT-FORMAT.md).
 
 **A resident constitution.** AGENTS.md routes Codex to the shared CLAUDE.md policy; resident rules stay small; detailed platform and workflow guidance is loaded through pointers. A settled request proceeds using repository evidence and reversible implementation defaults; prior authorization survives skill transitions. Explanatory inline comments are off by default; only code-inexpressible contracts, reasons, and external constraints remain.
 

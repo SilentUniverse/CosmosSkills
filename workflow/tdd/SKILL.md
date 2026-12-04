@@ -107,18 +107,7 @@ changed comment blocks, and challenge the most plausible failure against the evi
     python ../workflow-state.py run <root> <feat> T<n> <command>
     python ../workflow-state.py close <root> <feat> T<n> --evidence "<log>; AC 1,2"
 
-`run` executes the named command from 共享验证 `cwd` and keeps `.scratch/<feat>/runs/<unit>-<command>-<id>.log`
-(command header, working tree before the run, full output, `exit=` trailer). `run` exits non-zero when
-the working files changed while the command ran. `close` never runs tests: it pins the log's SHA-256,
-checks the command, `exit=0`, the current tree and that no failed log of the same command shares that
-tree, appends the `完成` record with the unit's contract digest, and flips
-`status: done` in one locked write. A failure writes nothing. A feature with a recorded review gate
-(`Door: one-way` or `review: required`) instead needs fixed receipts from `evidence.py` bound to the
-accepted contract ([FULL-SUITE.md](FULL-SUITE.md)); pass them as `--evidence "<receipt>.json; AC 1"`.
-
-A chronically failing unit with a concrete gap is parked:
-`workflow-state.py park <root> <feat> T<n> --reason TEXT`. Changed behavior after `done` is a new
-unit with `refines:`; the gate rejects edits to a done unit's contract or its pinned log.
+`run` executes the command from 共享验证 `cwd`, logs `.scratch/<feat>/runs/<unit>-<command>-<id>.log`, and requires working files unchanged (`stable`). `close` verifies the log/tree/no-contradicting-failure invariants and writes `完成` + `status: done` atomically; a gated feature (`Door: one-way` or `review: required`) passes `evidence.py` receipts ([FULL-SUITE.md](FULL-SUITE.md)). Park a chronically failing unit with `workflow-state.py park <root> <feat> T<n> --reason TEXT`; later behavior changes open a `refines:` unit.
 
 Move hard-to-recover invariants that pass the two-axis test up the `/correct` ladder. Use `/tidy`
 for obligations and cleanup; `/pr` only when requested.

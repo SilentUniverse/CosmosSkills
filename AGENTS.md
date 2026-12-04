@@ -1,10 +1,11 @@
 # CosmosSkills
 
-This repository maintains reusable agent instructions and their deterministic validators.
-Read [claude/CLAUDE.md](claude/CLAUDE.md) once for the shared workflow policy. Resolve its
-on-demand references from `claude/` in this checkout.
+Reusable agent workflow skills, shared policy (`claude/CLAUDE.md`, refs under `claude/`), and deterministic validators (`workflow/`, `tooling/`).
+Skill-specific contracts live in their skills. Structure checks alone never prove quality or speed gains.
 
-Edit skill sources under `workflow/` and `tooling/`. Installed skill paths may
-be links to these sources. Keep shared policy in the linked file; skill-specific contracts belong
-in their skills. Validate instruction changes with the existing deterministic checks. Structural checks alone do
-not establish speed or quality gains; behavior claims need acceptance-record data.
+## Commands
+
+- Validate catalog & links: `python3 scripts/validate-skills.py`
+- Run test suite: `python3 scripts/run-tests.py --jobs 1`
+- Shell guardrails corpus: `python3 tooling/shell-guardrails/run_corpus.py tooling/shell-guardrails/scripts/guard-shell.py --platform unix`
+

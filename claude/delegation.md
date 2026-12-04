@@ -18,17 +18,7 @@ same author performs it inline; disclose that fallback.
 
 ## Tests, measurements and judges
 
-- **Tests run in the background.** A subagent runs checks while development continues, on a fixed
-  candidate: an isolated checkout at a commit SHA, or the current worktree left unwritten until
-  the result returns. Only completion, commits and steps that depend on the result wait. Without
-  subagents, use the host's background execution. Waiting on tests is never the critical path.
-  Exception: run inline in the current worktree when nothing else can advance in parallel, nothing
-  writes the worktree while it runs, and **either** the command targets a narrow single test file/case
-  (record its measured duration for later runs) **or** the same command's last measured run took
-  ≤60 s. The exception saves only the subagent: the result still names the SHA
-  (`HEAD <SHA> + uncommitted changes` when dirty) and method, and full suites, commands known >60 s,
-  pre-`/pr` delivery checks, measurement comparisons and independent review still run in a
-  background subagent on a fixed SHA.
+- **Tests run in the background.** A subagent runs checks on a fixed candidate while development continues (only completion, commits, or dependent steps wait). Exception: run inline when nothing advances in parallel, the worktree stays unwritten, and the command targets a narrow single file/case (record duration) or last measured ≤60 s; full suites, >60 s checks, pre-`/pr` gates, comparisons, and independent review still run on a fixed SHA in background subagents. Name commit SHA (`HEAD <SHA> + uncommitted changes` if dirty) and method in every return.
 - **Speed comparisons fix the selection rule first.** Before any candidate runs, state the metric,
   inputs, environment, sample count and the decision rule, including what difference counts as a
   tie. A rule chosen after seeing results is not a comparison.

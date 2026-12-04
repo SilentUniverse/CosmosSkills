@@ -241,7 +241,6 @@ Cosmos 只定义输入、写入边界和所需证据；实际并发、隔离和�
 - [ARTIFACT-FORMAT.md](workflow/ARTIFACT-FORMAT.md)：FEATURE.md、运行日志与固定 candidate 两种证据、审核记录。
 - [TEST-POLICY.md](workflow/TEST-POLICY.md)：scope、跨单元复用、失败分类与同口径性能比较。
 - [REVIEW.md](workflow/spec/REVIEW.md)：确定性展示、原始用户事件和人审边界。
-- [日常使用](docs/checkpoint-local-release.zh.md)：实时预览与固定候选的区别。
 
 `pending | ready | done` 只描述工程就绪/完成；运行状态仅在 Harness。Done 单元的证据失效或损坏仍拒绝完成。
 Git 候选必须覆盖所需脏文件、未跟踪文件和外部输入。批准永远指向预先展示的对象，不绑定点击时 workspace。

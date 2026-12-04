@@ -1,20 +1,14 @@
 # Engineering workflow routing
 
-Load when choosing task scale or the next engineering step. Resolve skills through the active host's
-catalog and read only the selected entry. This map adds no invocation permission: explicit-only
-skills keep their triggers, and a planning request stays within its write limit. Neither this map
-nor the full skill chain is a required opening ritual.
+Load when choosing task scale or the next engineering step; read only the selected skill entry. Explicit-only skills keep their triggers, and planning stays within its write limit.
 
 ## Sort by task scale and risk (S / M / L)
 
-Risk decides whether to pause for confirmation; cross-session dependency decides whether to write
-`FEATURE.md`:
+Risk decides confirmation; cross-session unit graphs decide `FEATURE.md` (matching `CLAUDE.md` §2):
 
-| Tier | Shape | Intake & orchestration | Artifact & verification |
-|---|---|---|---|
-| **S · Direct** | Single-point clear edit, obvious fix, or fact lookup | Zero restatement preamble; 1-line action + check, then execute | No `.scratch` file; targeted check (plus inline regression test for cheap local bugfixes) |
-| **M · Single-session** | Bounded multi-step work within one session (if `Door: one-way` or ambiguous, pause at `/spec` inline plan for confirmation first) | 2–3 sentence anchor (goal + before→after check); use the host's native step/todo UI when ordering helps | Inline plan only (no `.scratch` file, no artifact gate); batch related edits, run affected cases once |
-| **L · Persistent queue** | Giant cross-session or multi-stage delivery whose unit graph outlives one session | `/spec` Stage 1 intent gate (X-Y & narrow-wedge check + example, stop for confirmation) → Stage 2 alignment | Single `.scratch/<feat>/FEATURE.md`; units admit/close via `workflow-state.py` |
+- **S · Direct:** single-point clear edit/fix/lookup → 0 preamble, 1-line action+check, execute (inline regression test if cheap).
+- **M · Single-session:** bounded multi-step (pause at `/spec` inline plan if `Door: one-way`/ambiguous) → 2–3 sentence anchor + native step UI; batch edits, run affected cases once.
+- **L · Persistent queue:** cross-session/multi-stage graph → `/spec` Stage 1 intent gate → Stage 2 alignment → single `.scratch/<feat>/FEATURE.md` (`workflow-state.py`).
 
 ## Choose by the missing result
 
