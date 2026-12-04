@@ -7,7 +7,7 @@ review pass. Inline fallback uses the same criteria without claiming independent
 Passed with the brief: the pinned review bundle from `scripts/review-input.py` (working-tree review)
 or the pinned diff command and commit list, and the axis's sources (Standards:
 standards-source files + [SMELL-BASELINE.md](SMELL-BASELINE.md); Spec: the FEATURE.md unit contract
-and covered anchors plus the feature's reviewed contract; Experience: 共享验证 `experience` contract + anonymous operated-state artifacts).
+and covered anchors plus the feature's reviewed contract; Experience: `共享验证` `experience` contract + anonymous operated-state artifacts).
 
 ## Standards
 

@@ -102,19 +102,17 @@ On the feature-document route, **settle the contract before mutating the environ
    `- reason: 待合同确认与预检` before readiness is prepared) and apply the deletion test to every
    unit, command and section: it must break a real delivery, authorization, verification, handoff
    or recovery scenario, not only this workflow's format check.
-2. Confirm unconfirmed `Review: human` decisions in conversation. For a feature with a recorded
-   gate (`Door: one-way` or `review: required`), present it through [REVIEW.md](REVIEW.md) before
-   mutating the environment or executing units. A new public seam, irreversible change, coupled
-   unit graph or uncertain proof calls `/atk` on the written contract (reusing the alignment attack
-   for unchanged decisions).
-3. After the contract is confirmed/accepted (or when explicitly authorized to prepare readiness):
-   run repository-declared durable `prepare`, run one cheap representative `预检` per command and
-   record it in 共享验证 (never run existing suites as a baseline; reuse an identical just-observed
-   action when cwd, prerequisites and environment are unchanged), flip ready units to `ready`
-   (leaving any unit missing capability `pending` with a concrete `reason`), and run
-   `python ../verify-artifacts.py <repo-root> --feature <feat>` (`python3` only when `python` is
-   missing; never as a retry). Re-run only after relevant fixes. Preparation surfacing no new
-   consequential decision needs no second review.
+2. Confirm unconfirmed `Review: human` decisions in conversation. For a large or high-risk
+   contract (`Door: one-way` or `review: required`) that benefits from browser reading or Delta
+   comparison, you may optionally open [REVIEW.md](REVIEW.md) (`spec-review.py`). A new public
+   seam, irreversible change, coupled unit graph or uncertain proof calls `/atk` on the written
+   contract (reusing the alignment attack for unchanged decisions).
+3. After the contract is confirmed (or when explicitly authorized to prepare readiness): run
+   repository-declared durable `prepare`, run one cheap representative preflight check per needed
+   command and record it in `共享验证` (never run existing suites as a baseline; reuse an identical
+   just-observed action when cwd, prerequisites and environment are unchanged), and flip ready units
+   to `ready` (leaving any unit missing capability `pending` with a concrete `reason`). Preparation
+   surfacing no new consequential decision needs no second review.
 
 ## 4. Hand off and stop
 
@@ -127,5 +125,6 @@ State the explicit start paths clearly, then stop:
 
 - **Inline plan:** say「开始实现」/「按计划做」to implement directly under the resident policy, or
   invoke `/tdd` for test-driven execution.
-- **Feature document:** say「开始实现」or invoke `/tdd <feat>` (both admit and close units via
-  `workflow-state.py`; gated features close via `evidence.py` receipts).
+- **Feature document:** say「开始实现」or invoke `/tdd <feat>` (both work `FEATURE.md` units in
+  dependency order, run real checks, update unit status in place, and commit each completed unit
+  locally).

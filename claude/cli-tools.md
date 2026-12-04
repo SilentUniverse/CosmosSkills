@@ -13,7 +13,7 @@ always fails, so use `python`.
 
 ## Key distinctions
 
-- `jq` is JSON-only; YAML frontmatter needs `yq`. FEATURE.md unit fields are body lines, not frontmatter: read unit state through `workflow-state.py survey`, use the workflow parser for mutations; `rg` is sufficient for a simple status inventory.
+- `jq` is JSON-only; YAML frontmatter needs `yq`. `FEATURE.md` unit fields are body lines, not frontmatter; `rg` or direct reading is sufficient to inspect unit status.
 - `rg` and `ast-grep` are complementary, not interchangeable. `rg` matches text/lines (fast, use for `^- status:` and prose); `ast-grep` matches syntax tree nodes (use for "find all calls to X", "find all `as Type` assertions"). Reach for `ast-grep` only when text matching would be brittle.
 - `rg`/`fd` respect `.gitignore` and let glob exclude paths, e.g. `rg '^- status:' -g '**/FEATURE.md' .scratch` lists unit statuses without touching other `.scratch` files.
 
@@ -52,7 +52,7 @@ Live watch (print + file):
 <cmd> 2>&1 | Tee-Object -FilePath .scratch/tmp/run-<label>.log # pwsh
 ```
 
-- Keep logs referenced by completion receipts; delete only unreferenced temporary logs after resolution.
+- Keep logs referenced by `FEATURE.md` or `ACCEPTANCE.md`; delete only unreferenced temporary logs after resolution.
 - Read targeted log windows. Delegate only when independent analysis can run alongside useful main work;
   output size alone does not justify a subagent.
 - An `@`-mentioned log path means "read this file" — same digestion rules; never ask the user to paste log contents.

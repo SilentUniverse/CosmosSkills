@@ -54,11 +54,10 @@ nor a fabricated CLI receipt substitutes for required assertions and retained ev
 ## Optional experience assessment
 
 Only an opted-in graphical UI unit carries `- experience: runtime|graded; states=…; evidence=…`; the
-feature's 共享验证 `experience` object is the single contract (viewport, theme, states, zero
-`runtime_gate` counters, and a `rubric` only for `graded`). Evidence JSON under
-`.scratch/<feat>/evidence/` is written only after the operated states ran: verdict `pass`, the same
-zero counters, a retained real screenshot per declared state, and for `graded` a `judge` block whose
-floors `close` re-checks. `runtime` uses deterministic assertions for behavior, capture, media
-decoding and runtime failures. `graded` additionally loads
-[experience-v1](../code-review/EXPERIENCE-RUBRIC.md) for visual dimensions assertions cannot express.
-Functional UI verification does not require opting into grading.
+feature's `共享验证` `experience` contract records viewport, theme, states, zero `runtime_gate`
+counters, and a `rubric` only for `graded`. Evidence JSON under `.scratch/<feat>/evidence/` is
+written only after the operated states ran: verdict `pass`, the same zero counters, a retained real
+screenshot per declared state, and for `graded` a `judge` block meeting the rubric floors. `runtime`
+uses deterministic assertions for behavior, capture, media decoding and runtime failures. `graded`
+additionally loads [experience-v1](../code-review/EXPERIENCE-RUBRIC.md) for visual dimensions
+assertions cannot express. Functional UI verification does not require opting into grading.

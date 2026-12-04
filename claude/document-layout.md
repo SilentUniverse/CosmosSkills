@@ -6,7 +6,7 @@ Schemas, locations, and generated-file formats live in [workflow/ARTIFACT-FORMAT
 
 ## Session start protocol
 
-Start with named inputs (plus relevant `CONTEXT.md` terms and ADR titles for affected areas); read structure from code on demand (`/show` when asked, or a read-only subagent for broad areas). Skip missing orientation files; query unit state via `workflow-state.py survey`. Cross-session/host continuation uses Cosmos `handoff` / `resume` skills.
+Start with named inputs (plus relevant `CONTEXT.md` terms and ADR titles for affected areas); read structure from code on demand (`/show` when asked, or a read-only subagent for broad areas). Skip missing orientation files; read `.scratch/<feat>/FEATURE.md` directly when continuing a feature. Cross-session/host continuation uses Cosmos `handoff` / `resume` skills.
 
 ## Promoted knowledge
 
@@ -21,8 +21,6 @@ revalidate or supersede it; past acceptance does not keep a stale fact true.
 
 ## Immutability rules
 
-- A done unit preserves its contract and evidence. Later requirement changes use a new
-  `refines:` unit. Damaged or contradicted proof is not repaired by editing status; investigate
-  the affected obligation and retain all attempts. Test ownership follows ARTIFACT-FORMAT.
+- A done unit preserves its delivered intent and evidence record. Later requirement changes use a new `refines:` unit. Damaged or contradicted checks are investigated and re-verified rather than hidden. Test ownership follows ARTIFACT-FORMAT.
 - An ADR superseded by another ADR is immutable: never edit its body. Mark it superseded; the new ADR carries the change.
 - On the giant-task queue route, re-running `/spec` edits the one FEATURE.md in place and adds a 变更记录 line for each contract change; a changed reviewed contract needs new acceptance. Inline plans keep changes in the conversation/native plan.

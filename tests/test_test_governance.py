@@ -46,7 +46,7 @@ class TestGovernanceTests(unittest.TestCase):
         policy = governance.load_policy(ROOT / 'tests/test-policy.json')
         cases = [(['docs/readme.md'], {'catalog'}),
                  (['tests/ui_fixture/app.mjs'], {'catalog', 'regression', 'ui'}),
-                 (['workflow/evidence.py'], {'catalog', 'regression'}),
+                 (['workflow/feature_doc.py'], {'catalog', 'regression'}),
                  (['tests/ui_fixture/app.mjs', 'scripts/install.ps1'], {'catalog', 'regression', 'windows', 'ui'}),
                  (['unmapped/new.json'], set(policy['groups'])),
                  ([], set(policy['groups'])),
@@ -71,8 +71,7 @@ class TestGovernanceTests(unittest.TestCase):
                 self.assertEqual([], result['test_paths'])
         result = governance.select(policy, ['workflow/spec/FEATURE-TEMPLATE.md'])
         self.assertEqual(['catalog', 'regression'], result['selected'])
-        self.assertEqual(['tests/test_spec_review.py', 'tests/test_verify_artifacts.py', 'tests/test_workflow_state.py'],
-                         result['test_paths'])
+        self.assertEqual(['tests/test_spec_review.py'], result['test_paths'])
 
     def test_logic_selection_unions_tests_and_unknown_changes_keep_complete_gates(self):
         policy = governance.load_policy(ROOT / 'tests/test-policy.json')
@@ -83,14 +82,11 @@ class TestGovernanceTests(unittest.TestCase):
         result = governance.select(policy, ['tests/test_installers.py'])
         self.assertEqual(['catalog', 'regression'], result['selected'])
         self.assertEqual(['tests/test_installers.py'], result['test_paths'])
-        with self.subTest(path='workflow/verify-artifacts.py'):
-            result = governance.select(policy, ['workflow/verify-artifacts.py'])
-            self.assertIn('windows', result['selected'])
-        with self.subTest(path='workflow/workflow-state.py'):
-            result = governance.select(policy, ['workflow/workflow-state.py'])
-            self.assertIn('tests/test_workflow_state.py', result['test_paths'])
+        with self.subTest(path='workflow/workflow_ui.py'):
+            result = governance.select(policy, ['workflow/workflow_ui.py'])
+            self.assertIn('ui', result['selected'])
         for path, expected in (
-            ('tests/test_verify_artifacts.py', ['tests/test_verify_artifacts.py']),
+            ('tests/test_workflow_ui.py', ['tests/test_workflow_ui.py']),
             ('tests/test_spec_review.py', ['tests/test_spec_review.py', 'tests/test_spec_review_encoding.py']),
         ):
             with self.subTest(path=path):
@@ -100,10 +96,10 @@ class TestGovernanceTests(unittest.TestCase):
         self.assertEqual([], result['test_paths'])
         result = governance.select(policy, ['scripts/dsh_telemetry.py'])
         self.assertEqual(['tests/test_dsh_telemetry.py'], result['test_paths'])
-        self.assertIn('tests/test_workflow_state.py', governance.select(policy, ['workflow/feature_doc.py'])['test_paths'])
-        evidence_tests = governance.select(policy, ['workflow/evidence.py'])['test_paths']
-        self.assertIn('tests/test_spec_review.py', evidence_tests)
-        self.assertIn('tests/test_spec_review_encoding.py', evidence_tests)
+        self.assertIn('tests/test_spec_review.py', governance.select(policy, ['workflow/feature_doc.py'])['test_paths'])
+        spec_tests = governance.select(policy, ['workflow/spec/scripts/spec-review.py'])['test_paths']
+        self.assertIn('tests/test_spec_review.py', spec_tests)
+        self.assertIn('tests/test_spec_review_encoding.py', spec_tests)
         for paths, full in ((['unknown.py'], False), ([], False), (['README.md'], True)):
             with self.subTest(paths=paths, full=full):
                 result = governance.select(policy, paths, full)

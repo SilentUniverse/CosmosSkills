@@ -25,7 +25,7 @@ ENGINEERING_ROOT = Path(__file__).resolve().parents[2]
 if str(ENGINEERING_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINEERING_ROOT))
 import feature_doc
-from evidence import atomic_write, file_lock, write_record
+from feature_doc import atomic_write, file_lock, write_record
 
 NOTE_TOKEN = re.compile(r"^Q\d+$")
 META_LINE = feature_doc.META_LINE
@@ -897,66 +897,6 @@ def cmd_validate(root, name, require_accepted):
     return 0
 
 
-def candidate_review_page(fixed, spec_text, links_html, bridge_data):
-    """Deterministic review surface: the fixed record, its bound accepted Spec, then artifacts."""
-    spec_block = ""
-    if isinstance(spec_text, str):
-        spec_block = '<h2>接受的 Spec</h2><pre class="compare">%s</pre>' % html.escape(spec_text)
-    return ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>固定候选审核</title>'
-            '<style>%s</style><main><h1>固定候选审核</h1><pre class="compare">%s</pre>%s<ul>%s</ul>'
-            '<label for="global-feedback">反馈</label><textarea id="global-feedback"></textarea>'
-            '<button id="approve">全部确定</button><button id="feedback">提交反馈</button>'
-            '<div id="result"></div><script type="application/json" id="bridge-data">%s</script>'
-            '<script>%s</script></main></html>') % (CSS, html.escape(json.dumps(fixed, ensure_ascii=False, indent=2)),
-                                                    spec_block, links_html, bridge_data, BRIDGE_JS)
-
-
-def cmd_review_candidate(root, path, timeout, open_browser, port=0):
-    from evidence import local, record_decision, validate_candidate, validate_review
-    root, path = Path(root).resolve(), Path(path).resolve()
-    fixed = validate_review(root, path)
-    token = secrets.token_urlsafe(32)
-    result = {"done": False, "value": None, "lock": threading.Lock()}
-    server = ThreadingHTTPServer(("127.0.0.1", port or 0), _Unavailable)
-    url = "http://127.0.0.1:%d/" % server.server_address[1]
-    assets = {}
-    links = []
-    for index, (name, sha) in enumerate(sorted(fixed["artifacts"].items())):
-        route = "/artifact/%d" % index
-        assets[route] = (local(root, fixed["retained_artifacts"][name]), sha)
-        links.append('<li><a href="%s">%s</a> · %s</li>' % (route, html.escape(name), sha))
-    bridge_data = json.dumps({"token": token, "url": url, "spec": path.name,
-                              "spec_digest": fixed["digest"], "items": {}}).replace("</", "<\\/")
-    bound = validate_candidate(root, local(root, fixed["candidate"]))
-    page = candidate_review_page(fixed, bound.get("spec_text"), "".join(links), bridge_data)
-    class Model:
-        def hashes(self):
-            return {}
-    def identity():
-        return validate_review(root, path)["digest"]
-    def persist(answer, payload, event_id):
-        event = {"event_id": event_id, "source": "local_review", "review_digest": fixed["digest"],
-                 "action": "approve" if answer["status"] == "accepted" else "request_changes",
-                 "feedback": payload.get("global_feedback", "")}
-        destination = path.parent / "decisions" / (event_id + ".json")
-        record_decision(root, path, event, destination)
-        answer["decision"] = str(destination)
-    server.RequestHandlerClass = make_handler(path.name, fixed["digest"], Model(), page, token,
-                                               result, persist, identity, assets)
-    print("spec-review: " + url, file=sys.stderr)
-    try:
-        if open_browser:
-            try:
-                webbrowser.open(url)
-            except Exception as exc:
-                print("spec-review: open browser manually: %s (%s)" % (url, exc), file=sys.stderr)
-        answer = serve_bridge(server, result, timeout, {"name": path.name, "digest": fixed["digest"]})
-    finally:
-        server.server_close()
-    print(json.dumps(answer, ensure_ascii=False))
-    return 0 if answer.get("status") in ("accepted", "feedback") else 1
-
-
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -980,12 +920,6 @@ def main(argv=None):
     validate.add_argument("root")
     validate.add_argument("feature")
     validate.add_argument("--require-accepted", action="store_true")
-    candidate = sub.add_parser("review-candidate")
-    candidate.add_argument("root")
-    candidate.add_argument("review", type=Path)
-    candidate.add_argument("--timeout", type=float, default=900.0)
-    candidate.add_argument("--no-browser", action="store_true")
-    candidate.add_argument("--port", type=int, default=0)
     args = parser.parse_args((argv or sys.argv)[1:])
     try:
         if args.command == "render":
@@ -994,9 +928,7 @@ def main(argv=None):
             return cmd_review(
                 args.root, args.feature, args.full, args.timeout, not args.no_browser, args.port
             )
-        if args.command == "validate":
-            return cmd_validate(args.root, args.feature, args.require_accepted)
-        return cmd_review_candidate(args.root, args.review, args.timeout, not args.no_browser, args.port)
+        return cmd_validate(args.root, args.feature, args.require_accepted)
     except (OSError, ValueError) as exc:
         print("spec-review %s: %s" % (args.command, exc), file=sys.stderr)
         return 1

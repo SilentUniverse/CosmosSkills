@@ -592,19 +592,5 @@ class BridgeTests(unittest.TestCase):
             self.assertFalse(records(directory)[0]["accepted"])
 
 
-class CandidatePageTests(unittest.TestCase):
-    def test_candidate_review_page_renders_bound_spec_text(self):
-        page = spec_review.candidate_review_page({"digest": "a" * 64, "spec_digest": "b" * 64},
-                                                 "## 需求\naccepted <body> & bytes", "", '{"token":"t"}')
-        self.assertIn("接受的 Spec", page)
-        self.assertIn("accepted &lt;body&gt; &amp; bytes", page)
-        self.assertIn("b" * 64, page)
-
-    def test_candidate_review_page_omits_spec_block_without_spec(self):
-        page = spec_review.candidate_review_page({"digest": "a" * 64, "spec_digest": None}, None, "", "{}")
-        self.assertNotIn("接受的 Spec", page)
-        self.assertIn("固定候选审核", page)
-
-
 if __name__ == "__main__":
     unittest.main()

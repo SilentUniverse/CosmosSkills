@@ -14,11 +14,11 @@ The note and history are leads; the repository is the truth.
    `.scratch/<feat>/handoff.md` or `.scratch/handoff.md`. Ask only when several notes compete for
    the requested goal. No note is fine: Git and FEATURE.md may already be enough.
 2. **Re-ground.** Read the note, then `git status`, `git log --oneline -10`, and for a feature
-   `python ../workflow-state.py survey <root> --feature <feat>`. Compare the note's HEAD and dirty
-   files with reality; trust the repository where they differ and say what changed.
-3. **Check before writing.** `survey` already re-validates done units and their pinned logs. Rerun a
-   check only when the working tree differs from the note or last checkpoint commit, or the note
-   names a check as unverified. A failure is the first thing to fix.
+   read `.scratch/<feat>/FEATURE.md`. Compare the note's HEAD, unit statuses, and dirty files with
+   reality; trust the repository where they differ and say what changed.
+3. **Check before writing.** Rerun a unit or feature check only when the working tree differs from
+   the note or last checkpoint commit, or the note names a check as unverified. A failure is the
+   first thing to fix.
 4. **Continue** with the note's next action, or the next ready unit. Prior approvals are valid only
    through their original record or the user's words, never a summary. An inherited conclusion
    the next action depends on (`推断：` lines, root causes, "already fixed") is a hypothesis until

@@ -204,15 +204,13 @@ Cosmos 只定义输入、写入边界和所需证据；实际并发、隔离和�
 
 1. **直接做**：实现后跑一次相关测试；修 bug 时有便宜的本地测试路径就补回归测试；要提交时用 `/pr`。
 2. **先想清楚**：先复述意图并等你确认，再在对话或原生 plan mode 里给出内联计划，确认开工后实施；不建文件，不跑工件检查。
-3. **跨多个会话的大功能**：`/spec` 先复述确认意图，再写唯一的 `.scratch/<feat>/FEATURE.md`（先定合同与人审，再做环境 `prepare` 与预检）。
-   无论说「开始实现」还是 `/tdd <feat>`，单元都经 `workflow-state.py start` 准入与 `close` 收口后本地 commit：无记录门特性用 `workflow-state.py run` 日志，含 `Door: one-way` 或 `review: required` 的人审特性用 `evidence.py` 固定候选回执（见 [FULL-SUITE.md](workflow/tdd/FULL-SUITE.md)）。由执行 Agent 根据依赖、写入范围和资源自行决定是否并行。
+3. **跨多个会话的大功能**：`/spec` 先复述确认意图，再写唯一的 `.scratch/<feat>/FEATURE.md`（先定合同再动环境）。
+   无论说「开始实现」还是 `/tdd <feat>`，都按依赖顺序直接在 `.scratch/<feat>/FEATURE.md` 中读就绪单元、跑真实测试并就地更新状态与验证结果，完成后本地 commit（见 [ARTIFACT-FORMAT.md](workflow/ARTIFACT-FORMAT.md)）。由执行 Agent 根据依赖、写入范围和资源自行决定是否并行。
 
-人审：`Review: human` 的方向性决策在对话里确认（落 `Confirmed: YYYY-MM-DD` 后在审核页折叠到页底参考区）；只有 `Door: one-way`（公共接口、不可逆迁移）或
-`review: required` 才走确定性审核页并记录接受，未接受前相关单元不能开工。`## 尚未明确` 中的 `[blocking]` 阻断项未清除前禁止「全部确定」，非阻断 `Q#` 变更不连坐无关已批准单元。
-审核页顺序：需要你决定的放最上，其次核对目标、需求、不变量与状态图，然后提交；已确认决策和 AI 工程决策折叠在页底。
+人审：`Review: human` 与需要确认的方案在对话里确认（`Confirmed: YYYY-MM-DD`）；大型或高风险合同需要浏览器阅读与 Delta 对比时，可选用 `spec-review.py` 打开 HTML 审核页（仅作可选阅读/反馈工具，不设执行硬锁）。`## 尚未明确` 中的 `[blocking]` 阻断项未清除前禁止在审核页「全部确定」。
 
-上下文用尽时：在单元边界 `/handoff`（单元已 close 并提交，再写一张指针卡片），新会话 `/resume`
-（读卡片、`git log`、`survey` 核对状态，只在工作区与最后检查点不一致时重跑验证）。
+上下文用尽时：在单元边界 `/handoff`（单元已更新完成并提交，再写一张指针卡片），新会话 `/resume`
+（读卡片、`git log` 和 `FEATURE.md` 核对状态，只在工作区与最后检查点不一致时重跑验证）。
 
 全量测试只在交付候选上跑一次。一个有效检查可以覆盖多个单元；单元完成、会话恢复或人审提交都不自动跑全量。
 
@@ -221,30 +219,25 @@ Cosmos 只定义输入、写入边界和所需证据；实际并发、隔离和�
 | 发指令前把粗想法改深 | `/sharpen <草稿>` |
 | 规划或修改需求 | `/spec <需求>` |
 | 实施一个单元 / feature | `/tdd <feature> [T<n>]` |
-| 跑单元验收命令并留日志 | `python <skills-root>/workflow-state.py run . <feat> T<n> <command>` |
-| 完成单元 | `python <skills-root>/workflow-state.py close . <feat> T<n> --evidence "<log>; AC 1"` |
-| 查看工程义务 | `python <skills-root>/workflow-state.py survey . --format human` |
 | 明确跑全量套件与构建 | `/tdd -all` |
 | 设备/日志谓词验证 | `/tdd -log` |
+| 可选浏览器人审 / Delta 页 | `python <skills-root>/spec/scripts/spec-review.py review . <feat>` |
 | 上下文快满 / 换会话 | `/handoff` → 新会话 `/resume` |
 | 清理 / 只检查 | `/tidy <feature>` / `/tidy inspect <feature>` |
 | 某个时间点以来的汇总 | `/tidy since <提交或日期>` |
 | 设计依据 | `/show -why <区域>` |
 | 方案拿不准、要比几个原型 | `prototype` 多候选：先定选法 → 2–3 个独立工作树 → 选底子嫁接 → 重验 |
-| 交付审计用的固定证据 | `python <skills-root>/evidence.py --help` |
 | 对抗审查 / 只读审查 / 实跑对抗 | `/atk <目标>` / `/atk -r <目标>` / `/atk -exec <目标>` |
 | 配置跨宿主多模型槽位 | `/cosmos-setup -models` |
 | 提交当前已验证范围 | `/pr`；只本地提交用 `-local` |
 
 ## 工件与审核
 
-- [ARTIFACT-FORMAT.md](workflow/ARTIFACT-FORMAT.md)：FEATURE.md、运行日志与固定 candidate 两种证据、审核记录。
+- [ARTIFACT-FORMAT.md](workflow/ARTIFACT-FORMAT.md)：轻量 `FEATURE.md`、可选审核记录格式。
 - [TEST-POLICY.md](workflow/TEST-POLICY.md)：scope、跨单元复用、失败分类与同口径性能比较。
-- [REVIEW.md](workflow/spec/REVIEW.md)：确定性展示、原始用户事件和人审边界。
+- [REVIEW.md](workflow/spec/REVIEW.md)：可选 HTML 人审展示、Delta 对比与人审边界。
 
-`pending | ready | done` 只描述工程就绪/完成；运行状态仅在 Harness。Done 单元的证据失效或损坏仍拒绝完成。
-Git 候选必须覆盖所需脏文件、未跟踪文件和外部输入。批准永远指向预先展示的对象，不绑定点击时 workspace。
-HTML bridge 在原生 UI 能保留版本、字段、原始事件及落盘确认前继续提供最小通道；不让模型二次总结批准对象。
+`pending | ready | done` 只描述工程就绪/完成；运行状态仅在 Harness。全量或交付门验证针对固定 Git 提交/工作树运行真实测试，不靠文字自报成功。
 
 ## skill
 

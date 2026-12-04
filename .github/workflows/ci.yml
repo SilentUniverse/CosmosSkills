@@ -97,9 +97,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.9"
-      - name: verify-artifacts Windows harness
-        shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File workflow/test-verify-artifacts.ps1
       - name: Shell guardrails corpus (msys profile)
         run: python tooling/shell-guardrails/run_corpus.py tooling/shell-guardrails/scripts/guard-shell.py --platform msys
 

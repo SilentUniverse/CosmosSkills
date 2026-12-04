@@ -44,18 +44,14 @@ SHAs and restart affected review only if the reviewed tree changes.
 Look for the originating spec, in this order:
 
 1. A source the user (or caller) passed as an argument — a FEATURE.md path or `<feat> T<n>`.
-2. The unit referenced by the branch / feature slug in `.scratch/<feat>/FEATURE.md`: its contract
-   and covered anchors are the spec. For a ready unit read them from
-   `python ../workflow-state.py start <repo-root> <feat> T<n>` (the packet's `contract` and `covers`
-   fields); otherwise read the `### T<n>` block and its `covers:` anchors. For a unit with
-   `refines:`, also read the refined unit. Review a set of units against each unit contract; ask only
-   when a requirement cannot be attributed after lookup.
+2. The unit referenced by the branch / feature slug in `.scratch/<feat>/FEATURE.md`: read its
+   `### T<n>` block and its `covers:` anchors (along with any `refines:` unit). Review a set of
+   units against each unit contract; ask only when a requirement cannot be attributed after lookup.
 3. The feature's reviewed contract: FEATURE.md's 目标与边界, 需求, 决策, 不变量 and 端到端验证.
 4. Use the user's explicit requirements if no artifact exists. If no contract is available,
    report "无 spec 可比对" and complete the available axes; never infer a Spec pass.
 
-Consult the relevant [artifact schema](../ARTIFACT-FORMAT.md) section only when interpreting
-unit, contract or completion-record fields requires it.
+Consult [artifact layout](../ARTIFACT-FORMAT.md) only when interpreting `FEATURE.md` fields requires it.
 
 ### 3. Identify the standards sources
 

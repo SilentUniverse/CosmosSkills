@@ -20,18 +20,16 @@ created: 2026-09-22
 - R1 — Print the interpreter version.
 
 ## 共享验证
-```json
-{"cwd": ".", "environment": {"runtime": "python"}, "prepare": "无（已就绪）",
- "commands": {"version": "python --version"}}
-```
-- 预检 version：`python --version` → passed；evidence=inline fixture；checked=2026-09-22
+- cwd：`.`
+- 环境与前置：python
+- 常用命令：`python --version`
 
 ## 任务
 ### T1 — print the version
 - status: ready
 - covers: R1
 - 做什么：Return the interpreter version through the CLI.
-- [ ] Print the interpreter version successfully. → `version`
+- [ ] Print the interpreter version successfully.
 """
 
 
@@ -65,12 +63,13 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             issue = root / ".scratch/demo/FEATURE.md"
             issue.parent.mkdir(parents=True)
             issue.write_text(NON_UI_FEATURE, encoding="utf-8")
-            state = str(ROOT / "workflow/workflow-state.py")
-            evidence = str(ROOT / "workflow/evidence.py")
+            spec_review = str(ROOT / "workflow/spec/scripts/spec-review.py")
+            governance = str(ROOT / "workflow/test-governance.py")
+            rendered = root / ".scratch/demo/reviews/page.html"
             original = issue.read_bytes()
-            for command in ([state, "survey", str(root), "--format", "json"],
-                            [state, "start", str(root), "demo", "T1"],
-                            [evidence, "--help"]):
+            for command in ([spec_review, "validate", str(root), "demo"],
+                            [spec_review, "render", str(root), "demo", "--out", str(rendered)],
+                            [governance, "report"]):
                 result = subprocess.run([sys.executable, "-B", "-c", wrapper, *command], cwd=root,
                                         capture_output=True, text=True, encoding="utf-8", timeout=15)
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
