@@ -80,6 +80,8 @@ HARDCODED_MODEL_SLUG_RE = re.compile(
     re.IGNORECASE,
 )
 NON_SKILL_SLASH_TOKENS = {"backticks", "c", "clear", "compact", "pattern", "settings", "tmp"}
+CLAUDE_REF_LINK_RE = re.compile(r"(?:~/\.claude/references/|claude/)([A-Za-z0-9_.-]+\.md)\b")
+AGENTS_COMMANDS_MAX_LINES = 10
 # Coarse ceilings for always-resident surfaces (every turn pays them); growth beyond
 # current headroom is a visible metric first, a red line only at these outer bounds.
 DESCRIPTION_BUDGET_BYTES = 12_000
@@ -480,6 +482,79 @@ def validate_retired_runtime_artifacts(markdown_file: Path) -> list[str]:
                 f"{markdown_file}:{line_number}: hardcoded model slug {model_match.group(0)!r}; "
                 "use abstract capability slots (deep/fast/panel/cross_judge) in model-routing.md"
             )
+        if "RULE-LEDGER" in line:
+            errors.append(
+                f"{markdown_file}:{line_number}: runtime reference to RULE-LEDGER is forbidden; "
+                "RULE-LEDGER.md is audit-only metadata"
+            )
+    return errors
+
+
+def validate_claude_references(cwd: Path, runtime_markdown_files: set[Path]) -> list[str]:
+    claude_dir = cwd / "claude"
+    if not claude_dir.is_dir():
+        return []
+    errors: list[str] = []
+    available = {p.name: p.resolve() for p in claude_dir.glob("*.md")}
+    referenced: set[str] = set()
+    sources = sorted(set(runtime_markdown_files) | set(claude_dir.glob("*.md")))
+    for md_file in sources:
+        if not md_file.is_file():
+            continue
+        for line_number, line in enumerate(md_file.read_text(encoding="utf-8").splitlines(), 1):
+            for match in CLAUDE_REF_LINK_RE.finditer(line):
+                target_name = match.group(1)
+                if target_name not in available:
+                    errors.append(
+                        f"{md_file}:{line_number}: missing claude reference target {target_name!r}"
+                    )
+                else:
+                    referenced.add(target_name)
+    for name in sorted(available):
+        if name != "CLAUDE.md" and name not in referenced:
+            errors.append(
+                f"{available[name]}: orphan claude reference {name!r} is not linked from any runtime doc"
+            )
+    return errors
+
+
+def validate_agents_commands_limit(cwd: Path) -> list[str]:
+    agents_file = cwd / "AGENTS.md"
+    if not agents_file.is_file():
+        return []
+    lines = agents_file.read_text(encoding="utf-8").splitlines()
+    in_commands = False
+    command_lines: list[str] = []
+    for line in lines:
+        heading = HEADING_RE.match(line)
+        if heading:
+            if in_commands:
+                break
+            if heading.group(1) == "##" and heading.group(2).strip().lower() == "commands":
+                in_commands = True
+            continue
+        if in_commands and line.strip() and not line.strip().startswith("```"):
+            command_lines.append(line)
+    if len(command_lines) > AGENTS_COMMANDS_MAX_LINES:
+        return [
+            f"{agents_file}: ## Commands has {len(command_lines)} non-empty lines, "
+            f"exceeds limit of {AGENTS_COMMANDS_MAX_LINES}"
+        ]
+    return []
+
+
+def validate_runtime_scripts_no_ledger(cwd: Path) -> list[str]:
+    errors: list[str] = []
+    for root_name in DEFAULT_ROOTS:
+        root = cwd / root_name
+        if not root.is_dir():
+            continue
+        for pattern in ("*.py", "*.sh", "*.ps1"):
+            for script in sorted(root.rglob(pattern)):
+                if "RULE-LEDGER" in script.read_text(encoding="utf-8", errors="replace"):
+                    errors.append(
+                        f"{script}: runtime script must not reference RULE-LEDGER"
+                    )
     return errors
 
 
@@ -599,6 +674,10 @@ def run(inputs: Iterable[str], cwd: Path) -> tuple[list[str], int, int]:
             errors.extend(validate_shared_refs(markdown_file, cwd))
         except (OSError, UnicodeError) as exc:
             errors.append(str(exc))
+    if not requested:
+        errors.extend(validate_claude_references(cwd, runtime_markdown_files))
+        errors.extend(validate_agents_commands_limit(cwd))
+        errors.extend(validate_runtime_scripts_no_ledger(cwd))
     return errors, len(skill_files), len(markdown_files)
 
 
