@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -306,8 +307,11 @@ class InstallerTests(unittest.TestCase):
     def test_platform_entrypoints_and_hook_sources_exist(self):
         expected = [
             ROOT / "install.cmd",
+            ROOT / "uninstall.cmd",
             ROOT / "scripts" / "install.ps1",
             ROOT / "scripts" / "install.sh",
+            ROOT / "scripts" / "uninstall.ps1",
+            ROOT / "scripts" / "uninstall.sh",
             ROOT / "tooling" / "shell-guardrails" / "scripts" / "guard-shell.py",
             ROOT / "tooling" / "shell-guardrails" / "scripts" / "block-legacy-cli.ps1",
             ROOT / "tooling" / "shell-guardrails" / "scripts" / "block-legacy-cli.sh",
@@ -318,6 +322,27 @@ class InstallerTests(unittest.TestCase):
         batch = (ROOT / "install.cmd").read_text(encoding="utf-8")
         self.assertIn(r"scripts\install.ps1", batch)
         self.assertIn("where pwsh", batch)
+        un_batch = (ROOT / "uninstall.cmd").read_text(encoding="utf-8")
+        self.assertIn(r"scripts\uninstall.ps1", un_batch)
+        self.assertIn("where pwsh", un_batch)
+
+    def test_uninstaller_policy_helpers_match_installer(self):
+        install_sh = (ROOT / "scripts" / "install.sh").read_text(encoding="utf-8")
+        uninstall_sh = (ROOT / "scripts" / "uninstall.sh").read_text(encoding="utf-8")
+        install_ps = (ROOT / "scripts" / "install.ps1").read_text(encoding="utf-8")
+        uninstall_ps = (ROOT / "scripts" / "uninstall.ps1").read_text(encoding="utf-8")
+        for var_re in (r'POLICY_HELPERS=\(([^)]+)\)', r'RETIRED_HELPERS=\(([^)]+)\)'):
+            in_m = re.search(var_re, install_sh)
+            un_m = re.search(var_re, uninstall_sh)
+            self.assertIsNotNone(in_m)
+            self.assertIsNotNone(un_m)
+            self.assertEqual(set(re.findall(r'"([^"]+)"', in_m.group(1))), set(re.findall(r'"([^"]+)"', un_m.group(1))))
+        for var_re in (r'\$policyHelpers\s*=\s*@\(([^)]+)\)', r'\$retiredHelpers\s*=\s*@\(([^)]+)\)'):
+            in_m = re.search(var_re, install_ps)
+            un_m = re.search(var_re, uninstall_ps)
+            self.assertIsNotNone(in_m)
+            self.assertIsNotNone(un_m)
+            self.assertEqual(set(re.findall(r'"([^"]+)"', in_m.group(1))), set(re.findall(r'"([^"]+)"', un_m.group(1))))
 
     def test_unix_dry_run_accepts_a_new_target(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -416,22 +441,379 @@ class InstallerTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("pwsh"), "PowerShell parser is unavailable")
     def test_windows_installer_parses_under_legacy_ansi_decoding(self):
-        result = subprocess.run(
-            [
-                "pwsh", "-NoProfile", "-Command",
-                "$source = [IO.File]::ReadAllBytes($env:COSMOS_INSTALLER_PATH); "
-                "$decoded = [Text.Encoding]::GetEncoding(1252).GetString($source); "
-                "$tokens = $null; $errors = $null; "
-                "[Management.Automation.Language.Parser]::ParseInput("
-                "$decoded, [ref]$tokens, [ref]$errors) | Out-Null; "
-                "if ($errors.Count) { $errors | Out-String | Write-Output; exit 1 }",
-            ],
-            env={**os.environ, "COSMOS_INSTALLER_PATH": str(ROOT / "scripts" / "install.ps1")},
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        for rel in ("scripts/install.ps1", "scripts/uninstall.ps1"):
+            with self.subTest(script=rel):
+                result = subprocess.run(
+                    [
+                        "pwsh", "-NoProfile", "-Command",
+                        "$source = [IO.File]::ReadAllBytes($env:COSMOS_INSTALLER_PATH); "
+                        "$decoded = [Text.Encoding]::GetEncoding(1252).GetString($source); "
+                        "$tokens = $null; $errors = $null; "
+                        "[Management.Automation.Language.Parser]::ParseInput("
+                        "$decoded, [ref]$tokens, [ref]$errors) | Out-Null; "
+                        "if ($errors.Count) { $errors | Out-String | Write-Output; exit 1 }",
+                    ],
+                    env={**os.environ, "COSMOS_INSTALLER_PATH": str(ROOT / rel)},
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    @unittest.skipIf(os.name == "nt", "Unix uninstaller")
+    def test_unix_uninstall_roundtrip_and_ownership_safety(self):
+        with tempfile.TemporaryDirectory(prefix="cosmos uninstall 空格 ") as tmp:
+            probe = Path(tmp).resolve()
+            home = self.shared_home(probe)
+            env = self.shared_env(home)
+            installed = self.run_shared_install(env, probe)
+            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
+
+            claude_skills = home / ".claude" / "skills"
+            agents_skills = home / ".agents" / "skills"
+            zcode_skills = home / ".zcode" / "skills"
+            zcode_skills.mkdir(parents=True, exist_ok=True)
+            (zcode_skills / "brief").symlink_to(ROOT / "workflow" / "brief", target_is_directory=True)
+
+            foreign_target = probe / "external-skill"
+            foreign_target.mkdir()
+            (claude_skills / "foreign-skill").symlink_to(foreign_target, target_is_directory=True)
+            (claude_skills / "my-real-skill").mkdir()
+            (claude_skills / "my-real-skill" / "SKILL.md").write_text("# user skill\n", encoding="utf-8")
+            backup_dir = claude_skills / "_backup-20260101-000000"
+            backup_dir.mkdir()
+            (backup_dir / "old.txt").write_text("backup\n", encoding="utf-8")
+            (claude_skills / "workflow_contract.py").write_text("# user retired copy\n", encoding="utf-8")
+
+            custom_ref = home / ".claude" / "references" / "custom.md"
+            custom_ref.write_text("# user reference\n", encoding="utf-8")
+
+            codex_agents = home / ".codex" / "AGENTS.md"
+            codex_agents.parent.mkdir(parents=True)
+            codex_agents.write_text("# user codex policy\n", encoding="utf-8")
+
+            cosmos_models = home / ".cosmos" / "models.json"
+            cosmos_models.parent.mkdir(parents=True)
+            cosmos_models.write_text(
+                json.dumps({"schema_version": 1, "slots": {"deep": "inherit-parent", "fast": "inherit-parent"}}),
+                encoding="utf-8",
+            )
+
+            claude_settings = home / ".claude" / "settings.json"
+            claude_settings.write_text(
+                json.dumps({
+                    "theme": "dark",
+                    "hooks": {
+                        "PreToolUse": [
+                            {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 \"~/.claude/hooks/guard-shell.py\""}]},
+                            {"matcher": "Write", "hooks": [{"type": "command", "command": "echo user-hook"}]},
+                        ]
+                    },
+                }),
+                encoding="utf-8",
+            )
+
+            zcode_config = home / ".zcode" / "cli" / "config.json"
+            zcode_config.parent.mkdir(parents=True)
+            zcode_config.write_text(
+                json.dumps({
+                    "profile": "default",
+                    "hooks": {
+                        "enabled": True,
+                        "events": {
+                            "PreToolUse": [
+                                {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 \"/Users/x/.claude/hooks/guard-shell.py\""}]}
+                            ]
+                        },
+                    },
+                }),
+                encoding="utf-8",
+            )
+
+            dry = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"), "--dry-run"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, dry.returncode, dry.stdout + dry.stderr)
+            self.assertIn("[DryRun] Remove link:", dry.stdout)
+            self.assertIn("[DryRun] Prune Cosmos hooks from:", dry.stdout)
+            self.assertTrue((claude_skills / "brief").is_symlink())
+            self.assertTrue(cosmos_models.is_file())
+
+            cancelled = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh")],
+                cwd=probe, env=env, input="n\n", text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, cancelled.returncode, cancelled.stdout + cancelled.stderr)
+            self.assertIn("Uninstall cancelled", cancelled.stdout)
+            self.assertTrue((claude_skills / "brief").is_symlink())
+            self.assertTrue(cosmos_models.is_file())
+
+            applied = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"), "--yes"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, applied.returncode, applied.stdout + applied.stderr)
+            self.assertIn("Local repository kept at:", applied.stdout)
+
+            self.assertFalse((claude_skills / "brief").exists() or (claude_skills / "brief").is_symlink())
+            self.assertFalse((agents_skills / "brief").exists() or (agents_skills / "brief").is_symlink())
+            self.assertFalse((zcode_skills / "brief").exists() or (zcode_skills / "brief").is_symlink())
+            self.assertFalse((claude_skills / "ARTIFACT-FORMAT.md").exists())
+            self.assertFalse((agents_skills / "feature_doc.py").exists())
+            self.assertFalse((home / ".claude" / "CLAUDE.md").exists())
+            self.assertFalse((home / ".claude" / "references" / "delegation.md").exists())
+            self.assertFalse((home / ".claude" / "hooks").exists())
+            self.assertFalse((home / ".zcode" / "AGENTS.md").exists())
+            self.assertFalse((home / ".dsh" / "AGENTS.md").exists())
+            self.assertFalse(cosmos_models.exists())
+            self.assertFalse((home / ".cosmos").exists())
+
+            self.assertTrue((claude_skills / "foreign-skill").is_symlink())
+            self.assertTrue((claude_skills / "my-real-skill" / "SKILL.md").is_file())
+            self.assertTrue((backup_dir / "old.txt").is_file())
+            self.assertTrue((claude_skills / "workflow_contract.py").is_file())
+            self.assertTrue(custom_ref.is_file())
+            self.assertEqual("# user codex policy\n", codex_agents.read_text(encoding="utf-8"))
+
+            settings_after = json.loads(claude_settings.read_text(encoding="utf-8"))
+            self.assertEqual("dark", settings_after["theme"])
+            self.assertEqual(1, len(settings_after["hooks"]["PreToolUse"]))
+            self.assertEqual("Write", settings_after["hooks"]["PreToolUse"][0]["matcher"])
+
+            zcode_after = json.loads(zcode_config.read_text(encoding="utf-8"))
+            self.assertEqual({"profile": "default"}, zcode_after)
+
+            again = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"), "--yes"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+            self.assertIn("Nothing to remove.", again.stdout)
+
+    @unittest.skipIf(os.name == "nt", "Unix uninstaller")
+    def test_unix_uninstall_isolated_mode_and_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp).resolve()
+            home = self.shared_home(probe)
+            env = self.shared_env(home)
+            target = probe / "custom-skills"
+            claude_root = probe / "custom-claude"
+            target.mkdir()
+            (home / ".cosmos").mkdir()
+            sentinel_models = home / ".cosmos" / "models.json"
+            sentinel_models.write_text('{"schema_version":1,"slots":{"deep":"x"}}\n', encoding="utf-8")
+
+            installed = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "install.sh"),
+                 "--target", str(target), "--claude-root", str(claude_root)],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
+
+            (claude_root / "CLAUDE.md").write_text("# heavily customized policy\n", encoding="utf-8")
+            (target / "workflow_contract.py").write_text("# old copy\n", encoding="utf-8")
+            foreign = probe / "foreign"
+            foreign.mkdir()
+            (target / "foreign-link").symlink_to(foreign, target_is_directory=True)
+
+            no_force = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"),
+                 "--target", str(target), "--claude-root", str(claude_root), "--yes"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, no_force.returncode, no_force.stdout + no_force.stderr)
+            self.assertTrue((claude_root / "CLAUDE.md").is_file())
+            self.assertTrue((target / "workflow_contract.py").is_file())
+            self.assertTrue(sentinel_models.is_file())
+
+            with_force = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"),
+                 "--target", str(target), "--claude-root", str(claude_root), "--yes", "--force"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, with_force.returncode, with_force.stdout + with_force.stderr)
+            self.assertFalse((claude_root / "CLAUDE.md").exists())
+            self.assertFalse((target / "workflow_contract.py").exists())
+            self.assertTrue((target / "foreign-link").is_symlink())
+            self.assertTrue(sentinel_models.is_file())
+
+    @unittest.skipIf(os.name == "nt", "Unix uninstaller")
+    def test_unix_uninstall_dsh_home_and_managed_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp).resolve()
+            home = self.shared_home(probe)
+            dsh_home = probe / "custom-dsh"
+            dsh_home.mkdir()
+            env = self.shared_env(home)
+            env["DSH_HOME"] = str(dsh_home)
+
+            managed = dsh_home / "AGENTS.md"
+            managed.symlink_to(home / ".zcode" / "AGENTS.md")
+            installed = self.run_shared_install(env, probe)
+            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
+            self.assertTrue(managed.is_symlink())
+
+            uninstalled = subprocess.run(
+                [self.bash_executable(), str(ROOT / "scripts" / "uninstall.sh"), "--yes"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, uninstalled.returncode, uninstalled.stdout + uninstalled.stderr)
+            self.assertFalse(managed.exists() or managed.is_symlink())
+            self.assertFalse((home / ".zcode" / "AGENTS.md").exists())
+
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 is unavailable")
+    def test_windows_uninstall_pwsh_roundtrip_and_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp).resolve()
+            self.require_symlink_privilege(probe)
+            target = probe / "skills"
+            claude_root = probe / "claude"
+            target.mkdir()
+
+            installed = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "install.ps1"),
+                    "-Target", str(target), "-ClaudeRoot", str(claude_root),
+                ],
+                cwd=probe, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
+            if os.name != "nt":
+                (target / "brief").symlink_to(ROOT / "workflow" / "brief", target_is_directory=True)
+            (target / "orphan-cosmos").symlink_to(ROOT / "engineering" / "removed-skill", target_is_directory=True)
+
+            foreign_dir = probe / "foreign-skill"
+            foreign_dir.mkdir()
+            (target / "foreign-skill").symlink_to(foreign_dir, target_is_directory=True)
+            (target / "real-skill").mkdir()
+            (target / "real-skill" / "note.txt").write_text("keep\n", encoding="utf-8")
+            (target / "workflow_contract.py").write_text("# retired user copy\n", encoding="utf-8")
+            (claude_root / "CLAUDE.md").write_text("# user edited policy\n", encoding="utf-8")
+            settings_path = claude_root / "settings.json"
+            settings_path.write_text(
+                json.dumps({
+                    "hooks": {
+                        "PreToolUse": [
+                            {"matcher": "Bash", "hooks": [{"type": "command", "command": f'python "{claude_root}/hooks/guard-shell.py"'}]},
+                            {"matcher": "Edit", "hooks": [{"type": "command", "command": "echo keep-me"}]},
+                        ]
+                    }
+                }),
+                encoding="utf-8",
+            )
+
+            dry = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "uninstall.ps1"),
+                    "-DryRun", "-Target", str(target), "-ClaudeRoot", str(claude_root),
+                ],
+                cwd=probe, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, dry.returncode, dry.stdout + dry.stderr)
+            self.assertIn("[DryRun] Remove link:", dry.stdout)
+            self.assertTrue((target / "brief").is_symlink())
+
+            cancelled = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "uninstall.ps1"),
+                    "-Target", str(target), "-ClaudeRoot", str(claude_root),
+                ],
+                cwd=probe, input="n\n", text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, cancelled.returncode, cancelled.stdout + cancelled.stderr)
+            self.assertIn("Uninstall cancelled", cancelled.stdout)
+            self.assertTrue((target / "brief").is_symlink())
+
+            applied = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "uninstall.ps1"),
+                    "-Yes", "-Target", str(target), "-ClaudeRoot", str(claude_root),
+                ],
+                cwd=probe, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, applied.returncode, applied.stdout + applied.stderr)
+            self.assertFalse((target / "brief").exists() or (target / "brief").is_symlink())
+            self.assertFalse((target / "orphan-cosmos").exists() or (target / "orphan-cosmos").is_symlink())
+            self.assertFalse((target / "ARTIFACT-FORMAT.md").exists())
+            self.assertFalse((claude_root / "hooks").exists())
+            self.assertFalse((claude_root / "references").exists())
+            self.assertTrue((claude_root / "CLAUDE.md").is_file())
+            self.assertTrue((target / "workflow_contract.py").is_file())
+            self.assertTrue((target / "foreign-skill").is_symlink())
+            self.assertTrue((target / "real-skill" / "note.txt").is_file())
+
+            parsed_settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertIsInstance(parsed_settings["hooks"]["PreToolUse"], list)
+            self.assertEqual(1, len(parsed_settings["hooks"]["PreToolUse"]))
+            self.assertEqual("Edit", parsed_settings["hooks"]["PreToolUse"][0]["matcher"])
+
+            forced = subprocess.run(
+                [
+                    "pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "uninstall.ps1"),
+                    "-Yes", "-Force", "-Target", str(target), "-ClaudeRoot", str(claude_root),
+                ],
+                cwd=probe, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, forced.returncode, forced.stdout + forced.stderr)
+            self.assertFalse((claude_root / "CLAUDE.md").exists())
+            self.assertFalse((target / "workflow_contract.py").exists())
+            self.assertTrue((target / "foreign-skill").is_symlink())
+            self.assertTrue((target / "real-skill" / "note.txt").is_file())
+
+    @unittest.skipIf(os.name == "nt", "PowerShell $HOME ignores env override on Windows")
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 is unavailable")
+    def test_windows_uninstall_pwsh_shared_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = Path(tmp).resolve()
+            self.require_symlink_privilege(probe)
+            home = self.shared_home(probe)
+            env = self.shared_env(home)
+
+            installed = subprocess.run(
+                ["pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "install.ps1")],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, installed.returncode, installed.stdout + installed.stderr)
+            (home / ".claude" / "skills" / "brief").symlink_to(ROOT / "workflow" / "brief", target_is_directory=True)
+            (home / ".agents" / "skills" / "brief").symlink_to(ROOT / "workflow" / "brief", target_is_directory=True)
+
+            (home / ".dsh" / "AGENTS.md").write_text(
+                (ROOT / "claude" / "CLAUDE.md").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            models_json = home / ".cosmos" / "models.json"
+            models_json.parent.mkdir(parents=True)
+            models_json.write_text('{"schema_version": 1, "slots": {"deep": "inherit-parent"}}\n', encoding="utf-8")
+
+            zcode_cfg = home / ".zcode" / "cli" / "config.json"
+            zcode_cfg.parent.mkdir(parents=True)
+            zcode_cfg.write_text(
+                json.dumps({
+                    "hooks": {
+                        "enabled": True,
+                        "events": {
+                            "PreToolUse": [
+                                {"matcher": "Bash", "hooks": [{"type": "command", "command": f'python "{home}/.claude/hooks/guard-shell.py"'}]}
+                            ]
+                        },
+                    }
+                }),
+                encoding="utf-8",
+            )
+
+            uninstalled = subprocess.run(
+                ["pwsh", "-NoProfile", "-File", str(ROOT / "scripts" / "uninstall.ps1"), "-Yes"],
+                cwd=probe, env=env, text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(0, uninstalled.returncode, uninstalled.stdout + uninstalled.stderr)
+            self.assertFalse((home / ".claude" / "skills" / "brief").exists() or (home / ".claude" / "skills" / "brief").is_symlink())
+            self.assertFalse((home / ".agents" / "skills" / "brief").exists() or (home / ".agents" / "skills" / "brief").is_symlink())
+            self.assertFalse((home / ".zcode" / "AGENTS.md").exists())
+            self.assertFalse((home / ".dsh" / "AGENTS.md").exists())
+            self.assertFalse(models_json.exists())
+            self.assertFalse((home / ".cosmos").exists())
+            self.assertEqual({}, json.loads(zcode_cfg.read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":

@@ -69,6 +69,17 @@ Codex 在本仓库通过根 [AGENTS.md](AGENTS.md) 读取共享策略 [CLAUDE.md
 原生入口（`package.json`、`Makefile` 等），入口看不出的前置写进 `AGENTS.md` 的 `## Commands`。无需 setup。`/cosmos-setup` 只处理偏离：非默认
 tracker/路径、遗留规划文件折叠进 FEATURE.md、旧 `docs/agents/domain.md` 折叠。
 
+### 卸载
+
+- **Windows**：双击根目录 `uninstall.cmd`（先列出待删除项并做一次确认；支持 `-DryRun` / `-Force` / `-Yes`）。
+- **macOS / Linux**：在仓库根目录手动执行：
+
+```bash
+bash scripts/uninstall.sh
+```
+
+默认校验归属后清理：指向本仓库的技能链接（`~/.claude/skills`、`~/.agents/skills`、遗留 `~/.zcode/skills`）、分发契约与脚本、`~/.claude/CLAUDE.md` 与 `references/*.md`、`~/.zcode/AGENTS.md`、`~/.dsh/AGENTS.md`（或 `$DSH_HOME/AGENTS.md`）、`~/.claude/hooks/` 脚本、`~/.claude/settings.json` 与 `~/.zcode/cli/config.json` 中的 Cosmos hook 接线，以及 `~/.cosmos/models.json`。用户自定义文件、外部软链、`_backup-*` 备份、系统工具与本仓库目录本身均保留；可用 `--force`（Windows 为 `-Force`）强制清理已改动但路径属于 CosmosSkills 的已知文件，或用 `--dry-run`（`-DryRun`）预览。
+
 ---
 
 ## 怎么下指令
