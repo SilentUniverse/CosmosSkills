@@ -712,7 +712,7 @@ class InstallerTests(unittest.TestCase):
             )
             self.assertEqual(0, dry.returncode, dry.stdout + dry.stderr)
             self.assertIn("[DryRun] Remove link:", dry.stdout)
-            self.assertTrue((target / "brief").is_symlink())
+            self.assertTrue(os.path.lexists(target / "brief") and (target / "brief" / "SKILL.md").is_file())
 
             cancelled = subprocess.run(
                 [
@@ -723,7 +723,7 @@ class InstallerTests(unittest.TestCase):
             )
             self.assertEqual(0, cancelled.returncode, cancelled.stdout + cancelled.stderr)
             self.assertIn("Uninstall cancelled", cancelled.stdout)
-            self.assertTrue((target / "brief").is_symlink())
+            self.assertTrue(os.path.lexists(target / "brief") and (target / "brief" / "SKILL.md").is_file())
 
             applied = subprocess.run(
                 [
@@ -733,8 +733,9 @@ class InstallerTests(unittest.TestCase):
                 cwd=probe, text=True, capture_output=True, check=False,
             )
             self.assertEqual(0, applied.returncode, applied.stdout + applied.stderr)
-            self.assertFalse((target / "brief").exists() or (target / "brief").is_symlink())
-            self.assertFalse((target / "orphan-cosmos").exists() or (target / "orphan-cosmos").is_symlink())
+            self.assertFalse(os.path.lexists(target / "brief"))
+            self.assertFalse(os.path.lexists(target / "orphan-cosmos"))
+            self.assertTrue((ROOT / "workflow" / "brief" / "SKILL.md").is_file())
             self.assertFalse((target / "ARTIFACT-FORMAT.md").exists())
             self.assertFalse((claude_root / "hooks").exists())
             self.assertFalse((claude_root / "references").exists())
